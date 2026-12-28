@@ -25,4 +25,37 @@ public class TestRegressions {
 		helper.unpowerLever(lever);
 		helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.LIME_STAINED_GLASS, goal));
 	}
+
+	// Tests to make sure items don't go under funnels when an inventory is full
+	// https://github.com/Creators-of-Create/Create/issues/9334
+	@GameTest(template = "issue9334_belt_funnel_interactions", timeoutTicks = TEN_SECONDS)
+	public static void issue9334_beltFunnelInteractions(CreateGameTestHelper helper) {
+		BlockPos lever = new BlockPos(6, 3, 1);
+
+		BlockPos[] startBarrels = CreateGameTestHelper.rowAlongAxis(Axis.X, new BlockPos(1, 3, 1), 6, 2);
+		BlockPos[] startBelts = CreateGameTestHelper.rowAlongAxis(Axis.X, new BlockPos(1, 2, 2), 6, 2);
+		BlockPos[] endStorages = CreateGameTestHelper.rowAlongAxis(Axis.X, new BlockPos(3, 3, 5), 4, 2);
+
+		helper.unpowerLever(lever);
+		helper.succeedWhen(() -> {
+			helper.assertItemEntityNotPresent(Items.DIAMOND);
+
+			for (BlockPos storage : endStorages) {
+				helper.assertContainerContains(storage, Items.DIAMOND);
+			}
+
+			for (BlockPos barrel : startBarrels) {
+				Object2LongMap<Item> items = helper.getItemContent(barrel);
+				helper.assertValueEqual(
+					(int) items.getOrDefault(Items.DIAMOND, -1),
+					64 * 5,
+					"amount of items left in initial storage"
+				);
+			}
+
+			for (BlockPos belt : startBelts) {
+				helper.assertContainerContains(belt, Items.DIAMOND);
+			}
+		});
+	}
 }
