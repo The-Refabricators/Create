@@ -143,7 +143,7 @@ public class GantryContraptionEntity extends AbstractContraptionEntity {
 		double nextCoord = direction.getAxis()
 			.choose(nextPosition.x, nextPosition.y, nextPosition.z);
 
-		if ((Mth.floor(currentCoord) + .5f < nextCoord != (pinionMovementSpeed * direction.getAxisDirection()
+		if ((Mth.floor(currentCoord) + .5 < nextCoord != (pinionMovementSpeed * direction.getAxisDirection()
 			.getStep() < 0)))
 			if (!gantryShaftBlockEntity.canAssembleOn()) {
 				setContraptionMotion(Vec3.ZERO);
