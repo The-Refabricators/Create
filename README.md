@@ -1,38 +1,160 @@
-I was NOT allowed to publish the mod on MODRINTH/CURSEFORGE, BUT you may download it on GITHUB from the releases of this fork.
-
-<p align="center"><img src="./.idea/icon.png" alt="Logo" width="200"></p>
-<h1 align="center">Create  <br>
-	<a href="https://www.patreon.com/simibubi"><img src="https://img.shields.io/endpoint.svg?url=https%3A%2F%2Fshieldsio-patreon.vercel.app%2Fapi%3Fusername%3Dsimibubi%26type%3Dpatrons&style=flat&label=Supporters&color=ff5733" alt="Patreon"></a>
-	<a href="https://www.curseforge.com/minecraft/mc-mods/create-fabric/files"><img src="https://cf.way2muchnoise.eu/versions/624165(c70039).svg" alt="Supported Versions"></a>
-	<a href="https://github.com/Creators-of-Create/Create/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Creators-of-Create/Create?style=flat&color=900c3f" alt="License"></a>
-	<a href="https://discord.gg/hmaD7Se"><img src="https://img.shields.io/discord/620934202875183104?color=5865f2&label=Discord&style=flat" alt="Discord"></a>
-	<a href="https://www.curseforge.com/minecraft/mc-mods/create-fabric"><img src="http://cf.way2muchnoise.eu/624165.svg" alt="CF"></a>
-    <a href="https://modrinth.com/mod/create-fabric"><img src="https://img.shields.io/modrinth/dt/create-fabric?logo=modrinth&label=&suffix=%20&style=flat&color=242629&labelColor=5ca424&logoColor=1c1c1c" alt="Modrinth"></a>
-    <br><br>
-    <a href="https://fabricmc.net/"><img
-        src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/fabric_64h.png"
-        alt="Available on Fabric"
-        width="200"
-    ></a>
-    <a href="https://quiltmc.org/"><img
-        src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/quilt_64h.png"
-        alt="Available on Quilt"
-        width="200"
-    ></a>
+<h1 align="center">
+  <img src=".github/logo.png" alt="Create Refabricated" width="220">
 </h1>
 
-<p>Welcome to Create, a mod offering a variety of tools and blocks for Building, Decoration, and Aesthetic Automation.</p>
-<p>The added elements of tech are designed to leave as many design choices to the player as possible. With Create, the game isn't played inside a bunch of UIs, it challenges you to set up contraptions of animated components working together in many possible arrangements.</p>
-<p>Create's visual in-game documentation called 'Ponder' will guide you through all added mechanics and gadgets.</p>
-<p>&nbsp;</p>
-<p align="center"><a href="https://github.com/Fabricators-of-Create/Create/issues"><img src="https://i.imgur.com/qPmjSXy.png" width="160" /></a> <a href="https://www.youtube.com/channel/UCrKV2QTuyGcv4E3eSJpBiYA/playlists"><img src="https://i.imgur.com/L1bU9mr.png" width="160" /></a><a href="https://discord.gg/hmaD7Se"><img src="https://i.imgur.com/uf6V9ZX.png" width="160" /></a> <a href="https://github.com/Creators-of-Create/Create/wiki/Supporting-the-Project"><img src="https://i.imgur.com/fHQ45KR.png" width="227" /></a></p>
+<div align="center">
 
-<h4 align="center">Find out more about Create on our <a href="https://www.curseforge.com/minecraft/mc-mods/create-fabric">CurseForge</a> or <a href="https://modrinth.com/mod/create-fabric">Modrinth</a> page</h4>
-<h4 align="center">Looking for the Forge version? <a href="https://github.com/Creators-of-Create/Create">Find it here</a></h4>
+[![github](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/github_vector.svg)](https://github.com/The-Refabricators/Create)
 
-<h3 align="center">Development</h3>
+![fabric](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/fabric_vector.svg)
 
-Looking to make an addon for Create? A template mod for a Fabric addon can be found
-[here](https://github.com/Fabricators-of-Create/create-fabric-addon-template),
-and a template for a multi-loader addon with Architectury can be found
-[here](https://github.com/Fabricators-of-Create/create-multiloader-addon-template).
+![minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62b47a?style=flat-square)
+![java](https://img.shields.io/badge/Java-21-orange?style=flat-square)
+
+</div>
+
+**Create Refabricated** is an unofficial Fabric 1.21.1 port of
+[Create](https://github.com/Creators-of-Create/Create) 6.0.0.0, bringing its kinetic contraptions,
+fluid logistics, trains, automation and visual in-game documentation to Fabric.
+
+## What is Create Refabricated?
+
+Create is a mod about building tools, contraptions and aesthetic automation. Instead of burying
+mechanics in menus, it lets you build machines out of shafts, cogwheels, belts, pumps, deployers,
+trains and more, then explains them in-game with **Ponder**.
+
+Refabricated keeps the full 6.0.0.0 content set and runs it on Fabric API and the bundled Fabric
+ports of Porting Lib, Ponder, Flywheel and Registrate.
+
+## How do I use it?
+
+1. Install **Minecraft 1.21.1**, **Fabric Loader 0.16.10+**, **Java 21** and **Fabric API**.
+2. Download the latest jar from the
+   [releases page](https://github.com/The-Refabricators/Create/releases) and put it in your `mods`
+   folder. Porting Lib, Ponder, Flywheel, Registrate, Forge Config API Port and the other runtime
+   libraries are bundled inside the jar.
+3. Optionally add any of the supported integrations below. The mod works without them.
+4. Existing Create blocks, items, fluids and recipes keep their `create:` ids. The port also reads
+   legacy Create fluid NBT and old deployer item NBT from 1.20.1 structures and schematics.
+
+## Supported versions
+
+| Minecraft | Fabric | Quilt |
+| --- | :---: | :---: |
+| 1.21.1 | ✅ | not tested |
+
+Required mods: [Fabric API](https://modrinth.com/mod/fabric-api). Everything else the mod needs is
+bundled inside the mod jar. Fresh Fabric worlds and datapacks are supported; see
+[DIFFERENCES.md](DIFFERENCES.md) for the full list of port details.
+
+## Optional integrations
+
+| Mod | Version used in development | What it adds |
+|---|---|---|
+| JEI (Fabric) | 19.21.0.247 | Recipe categories for Create machines and sequenced assembly |
+| EMI (Fabric) | 1.1.20+1.21.1 | Recipe categories and recipe tree support |
+| REI (Fabric) | 16.0.799 | Recipe categories for Create machines |
+| CC:Tweaked | 1.115.1 | Computer and turtle integration for displays, boards and sequencers |
+| FTB Chunks / Teams / Library | 2001.3.1 / 2001.3.0 / 2001.2.4 | Claim-protected Create interactions |
+| Mod Menu | 11.0.3 | In-game Create config entry point |
+| Trinkets (+ CCA) | 3.10.0 (+ 6.1.2) | Goggles in the Trinkets head slot |
+| Sodium | mc1.21.1-0.6.9-fabric | Rendering compatibility |
+
+Other optional-mod recipes and compatibility hooks are gated with Fabric resource conditions and
+activate only when the matching Fabric mod and resources are present.
+
+## Building from source
+
+Requires JDK 21. The Gradle wrapper is included.
+
+```bash
+./gradlew build
+```
+
+The ready-to-use mod jar is written to
+`build/libs/create-fabric-1.21.1-6.0.0.0+mc1.21.1.jar`. It includes the bundled libraries in
+`META-INF/jars/`, so Fabric API is the only external mod dependency.
+
+On 1.21.1, Loom's remapper has an official-to-intermediary ambiguity between `Container.getItem`
+and `RecipeInput.getItem` (and the matching `isEmpty` methods). `remapJar` therefore runs with an
+empty remap classpath and automatically invokes `scripts/build_distributable_jar.sh`, which
+re-remaps with tiny-remapper's `--ignoreConflicts` and merges the classes back into the distributable
+jar. No extra command is needed when using `./gradlew build`.
+
+Other useful Gradle tasks:
+
+```bash
+./gradlew compileJava       # compile without any source exclusions
+./gradlew remapJar          # build the distributable jar (runs makeDistributableJar)
+./gradlew runDatagen        # regenerate recipes, tags, loot tables and other data
+./gradlew runGametestServer # headless Fabric GameTests
+./gradlew runClient         # development client
+./gradlew runServer         # development dedicated server
+```
+
+The dev run directory is `run/`, which is ignored by Git.
+
+### Data generation
+
+Datagen uses Fabric's data generation API (`fabric-data-generation-api-v1`). The entrypoint is
+`com.simibubi.create.infrastructure.data.CreateDatagen` (registered under `fabric-datagen` in
+`fabric.mod.json`).
+
+```bash
+./gradlew runDatagen
+```
+
+Generated recipes, advancements, tags, loot tables, blockstates and models are written to
+`src/generated/resources`, which is on the main resource path. Recipe and tag conditions are emitted
+as Fabric `fabric:load_conditions`; optional-mod ingredients use Create's `create:block_tag_ingredient`
+and `create:item_id` custom ingredients so missing optional items remain lazy at match time. The
+datagen cache under `src/generated/resources/.cache/` is ignored by Git.
+
+## Testing and verification
+
+```bash
+./gradlew clean build          # compile, datagen resources, remap and package the jar
+./gradlew runDatagen           # regenerate and verify generated resources
+./gradlew runGametestServer    # run all Fabric GameTests headlessly
+./scripts/run_gametests.sh     # convenience wrapper for the GameTests
+./gradlew runClient            # development client smoke test
+```
+
+The GameTest suite covers 67 tests across contraptions, fluids, item logistics, processing, redstone
+and regression scenarios. The client entrypoint, Ponder scene/tag registration, resource reload,
+sounds and shaders have also been smoke-tested under `runClient`. A standalone Fabric addon that
+registers Create blocks and items through `CreateRegistrate` was compiled against the built
+artifact and booted alongside Create in a dedicated server.
+
+## Differences from upstream
+
+See [DIFFERENCES.md](DIFFERENCES.md) for the complete list of platform, fluid-unit, datagen,
+compatibility and addon differences from upstream Create 6.0.0.0.
+
+## Licensing + Credit
+
+Create Refabricated is an unofficial community port. Create is Copyright simibubi and contributors
+and released under the MIT License (see [LICENSE](LICENSE)).
+
+Bundled or depended-on components:
+
+| Component | License | Credit |
+|---|---|---|
+| Create (upstream) / this port | MIT | Creators of Create |
+| Fabricators of Create / Porting Lib | MIT / LGPL-3.0 | Fabricators of Create, Porting Lib contributors |
+| Ponder / Catnip | MIT | Creators of Create / CreateMod |
+| Flywheel | MIT | Engine Room / CreateMod |
+| Registrate (Fabric port) | MIT | tterrag, Fabricators of Create |
+| Forge Config API Port | MPL-2.0 | Fuzs |
+
+- [Create](https://github.com/Creators-of-Create/Create) by simibubi and contributors — the original
+  mod, content, textures, recipes and API.
+- [Create Fabric](https://github.com/Fabricators-of-Create/Create) and
+  [Porting Lib](https://github.com/Fabricators-of-Create/Porting-Lib) by the Fabricators of Create
+  team — the Fabric platform work this port builds on.
+- [Ponder](https://github.com/Creators-of-Create/Ponder) and
+  [Flywheel](https://github.com/Creators-of-Create/Flywheel) by the CreateMod team.
+- [Industrial Foregoing Refabricated](https://github.com/The-Refabricators/industrial-foregoing-refabricated)
+  by The Refabricators — sibling port and layout reference for this repository.
+
+Refabricated is an unofficial port and is not affiliated with or endorsed by the Create maintainers.

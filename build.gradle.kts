@@ -55,19 +55,11 @@ val recipeViewer = "emi" // jei, rei, or emi
 
 plugins {
     id("fabric-loom") version "1.10.+"
-    id("maven-publish")
 }
 
-val buildNum = providers.environmentVariable("GITHUB_RUN_NUMBER")
-    .filter(String::isNotEmpty)
-    .map { "-build.$it" }
-    .orElse("-local")
-    .getOrElse("")
-
-version = "6.0.0.0+mc$minecraftVersion$buildNum"
-
+version = "6.0.0.0+mc$minecraftVersion"
 group = "com.simibubi.create"
-base.archivesName = "create-fabric"
+base.archivesName = "create-fabric-$minecraftVersion"
 
 repositories {
     maven("https://maven.parchmentmc.org") // Parchment
@@ -313,25 +305,4 @@ val makeDistributableJar by tasks.registering(Exec::class) {
 
 tasks.named("remapJar") {
     finalizedBy(makeDistributableJar)
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("mavenJava") {
-            artifactId = "create-fabric-$minecraftVersion"
-            from(components["java"])
-        }
-    }
-
-    repositories {
-        maven("https://mvn.devos.one/releases") {
-            name = "devOsReleases"
-            credentials(PasswordCredentials::class)
-        }
-
-        maven("https://mvn.devos.one/snapshots") {
-            name = "devOsSnapshots"
-            credentials(PasswordCredentials::class)
-        }
-    }
 }
