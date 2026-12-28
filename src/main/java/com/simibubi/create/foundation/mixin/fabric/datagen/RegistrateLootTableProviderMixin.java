@@ -31,7 +31,7 @@ public abstract class RegistrateLootTableProviderMixin {
 	@Unique
 	private static FabricDataOutput create$pendingOutput;
 
-	@Redirect(method = "<init>", at = @At(value = "INVOKE",
+	@Redirect(method = "<init>", remap = true, at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/data/loot/packs/VanillaLootTableProvider;create(Lnet/minecraft/data/PackOutput;Ljava/util/concurrent/CompletableFuture;)Lnet/minecraft/data/loot/LootTableProvider;"))
 	private static LootTableProvider create$captureOutput(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		create$pendingOutput = (FabricDataOutput) output;

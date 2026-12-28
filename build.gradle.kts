@@ -1,10 +1,21 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
 // versions
 // https://parchmentmc.org/docs/getting-started
 val parchmentVersion = "2024.11.17"
 // https://fabricmc.net/develop/
 val minecraftVersion = "1.21.1"
 val loaderVersion = "0.16.10"
-val fapiVersion = "0.115.1+1.21.1"
+val fapiVersion = "0.116.1+1.21.1"
 
 // in-house dependencies
 val flywheelVersion = "1.0.1-11"
@@ -290,19 +301,107 @@ tasks.named<JavaCompile>("compileJava") {
     options.compilerArgs.add("10000")
 }
 
-// 1.21.1 has ambiguous official->intermediary mappings for Container/RecipeInput methods
-// (getItem/isEmpty), which Loom's remapper treats as unfixable conflicts. Let Loom produce the
-// resource/JiJ jar, then re-run tiny-remapper with --ignoreConflicts and merge the classes in.
+// Bundled dependency adjustments for the distributable jar:
+// - Flywheel is client-only upstream, but Create's common code references its API classes on
+//   dedicated servers, so expose the nested Flywheel jar in all environments.
+// - Porting Lib's unused nested GameTest module ships a test structure at a path Fabric's GameTest
+//   API cannot load; strip it so production GameTest runs only execute Create's tests.
+@Suppress("UNCHECKED_CAST")
+fun patchBundledJarBytes(jarBytes: ByteArray): Pair<ByteArray, Boolean> {
+    val input = ZipInputStream(ByteArrayInputStream(jarBytes))
+    val output = ByteArrayOutputStream()
+    val zipOutput = ZipOutputStream(output)
+    var changed = false
+    try {
+        var entry: ZipEntry? = input.nextEntry
+        while (entry != null) {
+            val entryName = entry.name
+            val data = if (entry.isDirectory) ByteArray(0) else input.readBytes()
+            if (entryName.startsWith("META-INF/jars/") && entryName.endsWith(".jar") &&
+                entryName.substringAfterLast('/').contains("porting_lib_gametest")) {
+                changed = true
+                entry = input.nextEntry
+                continue
+            }
+            var patched = data
+            if (entryName == "fabric.mod.json") {
+                val metadata = JsonSlurper().parseText(data.toString(Charsets.UTF_8)) as MutableMap<String, Any?>
+                var metadataChanged = false
+                if (metadata["id"] == "flywheel" && metadata["environment"] != "*") {
+                    metadata["environment"] = "*"
+                    metadataChanged = true
+                }
+                val jars = metadata["jars"]
+                if (jars is List<*>) {
+                    val filtered = jars.filter { item ->
+                        val file = (item as? Map<*, *>)?.get("file") as? String
+                        val keep = file == null || !file.substringAfterLast('/').contains("porting_lib_gametest")
+                        if (!keep) metadataChanged = true
+                        keep
+                    }
+                    if (filtered.size != jars.size) {
+                        metadata["jars"] = filtered
+                    }
+                }
+                if (metadataChanged) {
+                    patched = JsonOutput.prettyPrint(JsonOutput.toJson(metadata)).toByteArray(Charsets.UTF_8)
+                    changed = true
+                }
+            } else if (entryName.startsWith("META-INF/jars/") && entryName.endsWith(".jar")) {
+                val (nestedPatched, nestedChanged) = patchBundledJarBytes(patched)
+                if (nestedChanged) {
+                    patched = nestedPatched
+                    changed = true
+                }
+            }
+            val newEntry = ZipEntry(entryName)
+            newEntry.time = entry.time
+            newEntry.comment = entry.comment
+            zipOutput.putNextEntry(newEntry)
+            if (patched.isNotEmpty()) zipOutput.write(patched)
+            zipOutput.closeEntry()
+            entry = input.nextEntry
+        }
+    } finally {
+        zipOutput.close()
+        input.close()
+    }
+    return (if (changed) output.toByteArray() else jarBytes) to changed
+}
+
+fun patchBundledJar(jarFile: File) {
+    val tempFile = File(jarFile.parentFile, "${jarFile.name}.patch.tmp")
+    var changed = false
+    ZipFile(jarFile).use { zip ->
+        ZipOutputStream(tempFile.outputStream().buffered()).use { zipOutput ->
+            for (entry in zip.entries()) {
+                val data = if (entry.isDirectory) ByteArray(0) else zip.getInputStream(entry).readBytes()
+                var patched = data
+                if (entry.name.startsWith("META-INF/jars/") && entry.name.endsWith(".jar")) {
+                    val (nestedPatched, nestedChanged) = patchBundledJarBytes(patched)
+                    if (nestedChanged) {
+                        patched = nestedPatched
+                        changed = true
+                    }
+                }
+                val newEntry = ZipEntry(entry.name)
+                newEntry.time = entry.time
+                newEntry.comment = entry.comment
+                zipOutput.putNextEntry(newEntry)
+                if (patched.isNotEmpty()) zipOutput.write(patched)
+                zipOutput.closeEntry()
+            }
+        }
+    }
+    if (changed) {
+        Files.move(tempFile.toPath(), jarFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    } else {
+        tempFile.delete()
+    }
+}
+
 tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
-    classpath.setFrom(files())
-}
-
-val makeDistributableJar by tasks.registering(Exec::class) {
-    group = "build"
-    description = "Re-remaps conflicting classes with tiny-remapper --ignoreConflicts and merges them into the jar."
-    commandLine("bash", "scripts/build_distributable_jar.sh")
-}
-
-tasks.named("remapJar") {
-    finalizedBy(makeDistributableJar)
+    doLast {
+        patchBundledJar(archiveFile.get().asFile)
+    }
 }
