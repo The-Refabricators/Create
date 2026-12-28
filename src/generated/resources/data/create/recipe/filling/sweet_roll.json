@@ -5,16 +5,14 @@
       "item": "minecraft:bread"
     },
     {
-      "type": "fluid_tag",
+      "type": "neoforge:tag",
       "amount": 250,
-      "fluid_tag": "c:milk"
+      "tag": "c:milk"
     }
   ],
   "results": [
     {
-      "item": {
-        "id": "create:sweet_roll"
-      }
+      "id": "create:sweet_roll"
     }
   ]
 }

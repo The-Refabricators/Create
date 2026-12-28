@@ -2,8 +2,9 @@ package com.simibubi.create.content.contraptions.actors.seat;
 
 import java.util.List;
 
-import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+
+import org.jetbrains.annotations.Nullable;
 
 import com.google.common.base.Optional;
 import com.simibubi.create.AllBlocks;
@@ -42,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 @ParametersAreNonnullByDefault
@@ -68,7 +70,7 @@ public class SeatBlock extends Block implements ProperWaterloggedBlock {
 
 	@Override
 	public BlockState updateShape(BlockState pState, Direction pDirection, BlockState pNeighborState,
-		LevelAccessor pLevel, BlockPos pCurrentPos, BlockPos pNeighborPos) {
+								  LevelAccessor pLevel, BlockPos pCurrentPos, BlockPos pNeighborPos) {
 		updateWater(pLevel, pState, pCurrentPos);
 		return pState;
 	}
@@ -114,14 +116,14 @@ public class SeatBlock extends Block implements ProperWaterloggedBlock {
 
 	@Override
 	public VoxelShape getShape(BlockState p_220053_1_, BlockGetter p_220053_2_, BlockPos p_220053_3_,
-		CollisionContext p_220053_4_) {
+							   CollisionContext p_220053_4_) {
 		return AllShapes.SEAT;
 	}
 
 	@Override
 	public VoxelShape getCollisionShape(BlockState p_220071_1_, BlockGetter p_220071_2_, BlockPos p_220071_3_,
-		CollisionContext ctx) {
-		if (ctx instanceof EntityCollisionContext ecc && ecc.getEntity() instanceof Player)
+										CollisionContext ctx) {
+		if (ctx instanceof EntityCollisionContext ecc && ecc.getEntity() instanceof Player player)
 			return AllShapes.SEAT_COLLISION_PLAYERS;
 		return AllShapes.SEAT_COLLISION;
 	}
@@ -188,12 +190,12 @@ public class SeatBlock extends Block implements ProperWaterloggedBlock {
 		return passenger instanceof LivingEntity;
 	}
 
-	public static void sitDown(Level world, BlockPos pos, Entity entity) {
-		if (world.isClientSide)
+	public static void sitDown(Level level, BlockPos pos, Entity entity) {
+		if (level.isClientSide)
 			return;
-		SeatEntity seat = new SeatEntity(world, pos);
-		seat.setPos(pos.getX() + .5f, pos.getY(), pos.getZ() + .5f);
-		world.addFreshEntity(seat);
+		SeatEntity seat = new SeatEntity(level);
+		seat.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
+		level.addFreshEntity(seat);
 		entity.startRiding(seat, true);
 		if (entity instanceof TamableAnimal ta)
 			ta.setInSittingPose(true);

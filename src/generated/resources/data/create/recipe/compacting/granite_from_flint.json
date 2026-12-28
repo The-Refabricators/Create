@@ -11,16 +11,14 @@
       "item": "minecraft:red_sand"
     },
     {
-      "type": "fluid_stack",
+      "type": "neoforge:single",
       "amount": 100,
       "fluid": "minecraft:lava"
     }
   ],
   "results": [
     {
-      "item": {
-        "id": "minecraft:granite"
-      }
+      "id": "minecraft:granite"
     }
   ]
 }

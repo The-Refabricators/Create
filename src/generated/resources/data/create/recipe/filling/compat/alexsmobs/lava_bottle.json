@@ -11,14 +11,14 @@
       "item": "minecraft:glass_bottle"
     },
     {
-      "type": "fluid_stack",
+      "type": "neoforge:single",
       "amount": 250,
       "fluid": "minecraft:lava"
     }
   ],
   "results": [
     {
-      "item": "alexsmobs:lava_bottle"
+      "id": "alexsmobs:lava_bottle"
     }
   ]
 }

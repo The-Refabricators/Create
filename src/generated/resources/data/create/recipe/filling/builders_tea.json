@@ -5,16 +5,14 @@
       "item": "minecraft:glass_bottle"
     },
     {
-      "type": "fluid_stack",
+      "type": "neoforge:single",
       "amount": 250,
       "fluid": "create:tea"
     }
   ],
   "results": [
     {
-      "item": {
-        "id": "create:builders_tea"
-      }
+      "id": "create:builders_tea"
     }
   ]
 }

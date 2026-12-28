@@ -1,6 +1,14 @@
 name: Build
-
-on: [ workflow_dispatch, push, pull_request ]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      is-release:
+        description: 'Publish release to Modrinth, Curseforge and Github'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -9,26 +17,26 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 21
         run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-
-      - name: ModDevGradle Cache
-        uses: actions/cache@v4
-        with:
-          path: "**/.gradle/repositories/"
-          key: "${{ runner.os }}-gradle-${{ hashFiles('**/libs.versions.*', '**/*.gradle*', '**/gradle-wrapper.properties') }}"
-          restore-keys: "${{ runner.os }}-gradle-"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Validate Gradle Wrapper Integrity
-        uses: gradle/actions/wrapper-validation@v3
+        with:
+          cache-disabled: ${{ inputs.is-release }}
+          cache-read-only: false
 
       - name: Build
         run: ./gradlew build
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Artifacts
-          path: build/libs/
+      - name: Run Gametests
+        if: ${{ !inputs.is-release }}
+        run: ./gradlew runGameTestServer
+
+      - name: Publish
+        if: ${{ inputs.is-release }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew publishMods

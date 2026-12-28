@@ -6,16 +6,14 @@
       "tag": "minecraft:convertable_to_mud"
     },
     {
-      "type": "fluid_stack",
+      "type": "neoforge:single",
       "amount": 250,
       "fluid": "minecraft:water"
     }
   ],
   "results": [
     {
-      "item": {
-        "id": "minecraft:mud"
-      }
+      "id": "minecraft:mud"
     }
   ]
 }

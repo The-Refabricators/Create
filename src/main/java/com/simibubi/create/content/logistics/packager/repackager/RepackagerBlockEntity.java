@@ -3,29 +3,33 @@ package com.simibubi.create.content.logistics.packager.repackager;
 import java.util.List;
 
 import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.compat.Mods;
+import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.crate.BottomlessItemHandler;
-import com.simibubi.create.content.logistics.packager.PackageDefragmenter;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerItemHandler;
 import com.simibubi.create.content.logistics.packager.PackagingRequest;
 
+import com.simibubi.create.compat.computercraft.events.RepackageEvent;
+import com.simibubi.create.compat.computercraft.events.PackageEvent;
+import dan200.computercraft.api.peripheral.PeripheralCapability;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 public class RepackagerBlockEntity extends PackagerBlockEntity {
 
-	public PackageDefragmenter defragmenter;
+	public PackageRepackageHelper repackageHelper;
 
 	public RepackagerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
 		super(typeIn, pos, state);
-		defragmenter = new PackageDefragmenter();
+		repackageHelper = new PackageRepackageHelper();
 	}
 
 	public boolean unwrapBox(ItemStack box, boolean simulate) {
@@ -52,6 +56,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 		if (simulate)
 			return true;
 
+		computerBehaviour.prepareComputerEvent(new PackageEvent(box, "package_received"));
 		previouslyUnwrapped = box;
 		animationInward = true;
 		animationTicks = CYCLE;
@@ -60,7 +65,8 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 	}
 
 	@Override
-	public void recheckIfLinksPresent() {}
+	public void recheckIfLinksPresent() {
+	}
 
 	@Override
 	public boolean redstoneModeActive() {
@@ -68,14 +74,16 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 	}
 
 	public void attemptToSend(List<PackagingRequest> queuedRequests) {
-		if (queuedRequests == null && (!heldBox.isEmpty() || animationTicks != 0))
+		if (!heldBox.isEmpty() || animationTicks != 0 || buttonCooldown > 0)
+			return;
+		if (!queuedExitingPackages.isEmpty())
 			return;
 
 		IItemHandler targetInv = targetInventory.getInventory();
 		if (targetInv == null || targetInv instanceof PackagerItemHandler)
 			return;
 
-		attemptToDefrag(targetInv);
+		attemptToRepackage(targetInv);
 		if (heldBox.isEmpty())
 			return;
 
@@ -84,8 +92,8 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 			PackageItem.addAddress(heldBox, signBasedAddress);
 	}
 
-	protected void attemptToDefrag(IItemHandler targetInv) {
-		defragmenter.clear();
+	protected void attemptToRepackage(IItemHandler targetInv) {
+		repackageHelper.clear();
 		int completedOrderId = -1;
 
 		for (int slot = 0; slot < targetInv.getSlots(); slot++) {
@@ -93,7 +101,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 			if (extracted.isEmpty() || !PackageItem.isPackage(extracted))
 				continue;
 
-			if (!defragmenter.isFragmented(extracted)) {
+			if (!repackageHelper.isFragmented(extracted)) {
 				targetInv.extractItem(slot, 1, false);
 				heldBox = extracted.copy();
 				animationInward = false;
@@ -102,7 +110,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 				return;
 			}
 
-			completedOrderId = defragmenter.addPackageFragment(extracted);
+			completedOrderId = repackageHelper.addPackageFragment(extracted);
 			if (completedOrderId != -1)
 				break;
 		}
@@ -110,7 +118,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 		if (completedOrderId == -1)
 			return;
 
-		List<ItemStack> boxesToExport = defragmenter.repack(completedOrderId);
+		List<BigItemStack> boxesToExport = repackageHelper.repack(completedOrderId, level.getRandom());
 
 		for (int slot = 0; slot < targetInv.getSlots(); slot++) {
 			ItemStack extracted = targetInv.extractItem(slot, 1, true);
@@ -124,23 +132,29 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 		if (boxesToExport.isEmpty())
 			return;
 
-		heldBox = boxesToExport.get(0)
-			.copy();
-		animationInward = false;
-		animationTicks = CYCLE;
-
-		for (int i = 1; i < boxesToExport.size(); i++)
-			ItemHandlerHelper.insertItem(targetInv, boxesToExport.get(i), false);
-
+		if (computerBehaviour.hasAttachedComputer()) {
+			for (BigItemStack box : boxesToExport) {
+				computerBehaviour.prepareComputerEvent(new RepackageEvent(box.stack, box.count));
+			}
+		}
+		queuedExitingPackages.addAll(boxesToExport);
 		notifyUpdate();
 	}
-	
+
 	public static void registerCapabilities(RegisterCapabilitiesEvent event) {
 		event.registerBlockEntity(
 			Capabilities.ItemHandler.BLOCK,
 			AllBlockEntityTypes.REPACKAGER.get(),
 			(be, context) -> be.inventory
 		);
+
+		if (Mods.COMPUTERCRAFT.isLoaded()) {
+			event.registerBlockEntity(
+				PeripheralCapability.get(),
+				AllBlockEntityTypes.REPACKAGER.get(),
+				(be, context) -> be.computerBehaviour.getPeripheralCapability()
+			);
+		}
 	}
 
 }

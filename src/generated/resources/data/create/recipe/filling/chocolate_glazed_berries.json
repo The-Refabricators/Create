@@ -5,16 +5,14 @@
       "item": "minecraft:sweet_berries"
     },
     {
-      "type": "fluid_stack",
+      "type": "neoforge:single",
       "amount": 250,
       "fluid": "create:chocolate"
     }
   ],
   "results": [
     {
-      "item": {
-        "id": "create:chocolate_glazed_berries"
-      }
+      "id": "create:chocolate_glazed_berries"
     }
   ]
 }

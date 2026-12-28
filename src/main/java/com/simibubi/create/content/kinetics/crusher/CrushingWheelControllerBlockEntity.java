@@ -9,7 +9,7 @@ import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.AllRecipeTypes;
 import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.simibubi.create.content.processing.recipe.ProcessingInventory;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.damageTypes.CreateDamageSources;
@@ -18,9 +18,9 @@ import com.simibubi.create.foundation.sound.SoundScapes;
 import com.simibubi.create.foundation.sound.SoundScapes.AmbienceGroup;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
-import net.createmod.catnip.platform.CatnipServices;
-import net.createmod.catnip.nbt.NBTHelper;
 import net.createmod.catnip.math.VecHelper;
+import net.createmod.catnip.nbt.NBTHelper;
+import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -33,6 +33,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -50,8 +51,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
 
-public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
-
+public class CrushingWheelControllerBlockEntity extends SmartBlockEntity implements Clearable {
 	public Entity processingEntity;
 	private UUID entityUUID;
 	protected boolean searchForEntity;
@@ -75,9 +75,9 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 
 	public static void registerCapabilities(RegisterCapabilitiesEvent event) {
 		event.registerBlockEntity(
-				Capabilities.ItemHandler.BLOCK,
-				AllBlockEntityTypes.CRUSHING_WHEEL_CONTROLLER.get(),
-				(be, context) -> be.inventory
+			Capabilities.ItemHandler.BLOCK,
+			AllBlockEntityTypes.CRUSHING_WHEEL_CONTROLLER.get(),
+			(be, context) -> be.inventory
 		);
 	}
 
@@ -133,8 +133,8 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 		if (!hasEntity()) {
 
 			float processingSpeed =
-				Mth.clamp((speed) / (!inventory.appliedRecipe ? Mth.log2(inventory.getStackInSlot(0)
-					.getCount()) : 1), .25f, 20);
+				Mth.clamp((speed) / (!inventory.appliedRecipe ? (float) Math.log(inventory.getStackInSlot(0)
+					.getCount()) / (float) Math.log(2) : 1), .25f, 20);
 			inventory.remainingTime -= processingSpeed;
 			spawnParticles(inventory.getStackInSlot(0));
 
@@ -155,8 +155,9 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 
 			// Output Items
 			if (facing != Direction.UP) {
-				BlockPos nextPos = worldPosition.offset(facing.getAxis() == Axis.X ? 1 * offset : 0, -1,
-					facing.getAxis() == Axis.Z ? 1 * offset : 0);
+				BlockPos nextPos = worldPosition.below()
+					.relative(facing, facing.getAxis() == Axis.Y ? 0 : 1);
+
 				DirectBeltInputBehaviour behaviour =
 					BlockEntityBehaviour.get(level, nextPos, DirectBeltInputBehaviour.TYPE);
 				if (behaviour != null) {
@@ -230,12 +231,12 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 				facing.getAxis() == Axis.Y ? .5f * offset : 0f, facing.getAxis() == Axis.Z ? .5f * offset : 0f);
 			int crusherDamage = AllConfigs.server().kinetics.crushingDamage.get();
 
-			if (processingEntity instanceof LivingEntity) {
-				if ((((LivingEntity) processingEntity).getHealth() - crusherDamage <= 0) // Takes LivingEntity instances
+			if (processingEntity instanceof LivingEntity livingEntity) {
+				if (livingEntity.getHealth() - crusherDamage <= 0 // Takes LivingEntity instances
 					// as exception, so it can
 					// move them before it would
 					// kill them.
-					&& (((LivingEntity) processingEntity).hurtTime <= 0)) { // This way it can actually output the items
+					&& livingEntity.hurtTime <= 0) { // This way it can actually output the items
 					// to the right spot.
 					processingEntity.setPos(entityOutPos.x, entityOutPos.y, entityOutPos.z);
 				}
@@ -299,19 +300,22 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 	}
 
 	private void applyRecipe() {
-		Optional<RecipeHolder<ProcessingRecipe<RecipeWrapper>>> recipe = findRecipe();
+		Optional<RecipeHolder<StandardProcessingRecipe<RecipeWrapper>>> recipe = findRecipe();
 
 		List<ItemStack> list = new ArrayList<>();
 		if (recipe.isPresent()) {
-			int rolls = inventory.getStackInSlot(0)
-				.getCount();
+			ItemStack input = inventory.getStackInSlot(0);
+			int rolls = input.getCount();
 			inventory.clear();
 			for (int roll = 0; roll < rolls; roll++) {
 				List<ItemStack> rolledResults = recipe.get().value()
-					.rollResults();
+					.rollResults(level.random);
 				for (ItemStack stack : rolledResults) {
 					ItemHelper.addToList(stack, list);
 				}
+			}
+			if (input.hasCraftingRemainingItem()) {
+				ItemHelper.addToList(input.getCraftingRemainingItem(), list);
 			}
 			for (int slot = 0; slot < list.size() && slot + 1 < inventory.getSlots(); slot++)
 				inventory.setStackInSlot(slot + 1, list.get(slot));
@@ -321,8 +325,8 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 
 	}
 
-	public Optional<RecipeHolder<ProcessingRecipe<RecipeWrapper>>> findRecipe() {
-		Optional<RecipeHolder<ProcessingRecipe<RecipeWrapper>>> crushingRecipe = AllRecipeTypes.CRUSHING.find(wrapper, level);
+	public Optional<RecipeHolder<StandardProcessingRecipe<RecipeWrapper>>> findRecipe() {
+		Optional<RecipeHolder<StandardProcessingRecipe<RecipeWrapper>>> crushingRecipe = AllRecipeTypes.CRUSHING.find(wrapper, level);
 		if (!crushingRecipe.isPresent())
 			crushingRecipe = AllRecipeTypes.MILLING.find(wrapper, level);
 		return crushingRecipe;
@@ -348,13 +352,18 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 		inventory.deserializeNBT(registries, compound.getCompound("Inventory"));
 	}
 
+	@Override
+	public void clearContent() {
+		inventory.clear();
+	}
+
 	public void startCrushing(Entity entity) {
 		processingEntity = entity;
 		entityUUID = entity.getUUID();
 	}
 
 	private void itemInserted(ItemStack stack) {
-		Optional<RecipeHolder<ProcessingRecipe<RecipeWrapper>>> recipe = findRecipe();
+		Optional<RecipeHolder<StandardProcessingRecipe<RecipeWrapper>>> recipe = findRecipe();
 		inventory.remainingTime = recipe.isPresent() ? recipe.get().value()
 			.getProcessingDuration() : 100;
 		inventory.appliedRecipe = false;
@@ -372,5 +381,4 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 	public boolean hasEntity() {
 		return processingEntity != null;
 	}
-
 }

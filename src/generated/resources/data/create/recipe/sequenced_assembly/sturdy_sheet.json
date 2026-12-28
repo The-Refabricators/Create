@@ -3,12 +3,9 @@
   "ingredient": {
     "tag": "c:dusts/obsidian"
   },
-  "loops": 1,
   "results": [
     {
-      "item": {
-        "id": "create:sturdy_sheet"
-      }
+      "id": "create:sturdy_sheet"
     }
   ],
   "sequence": [
@@ -19,16 +16,14 @@
           "item": "create:unprocessed_obsidian_sheet"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 500,
           "fluid": "minecraft:lava"
         }
       ],
       "results": [
         {
-          "item": {
-            "id": "create:unprocessed_obsidian_sheet"
-          }
+          "id": "create:unprocessed_obsidian_sheet"
         }
       ]
     },
@@ -41,9 +36,7 @@
       ],
       "results": [
         {
-          "item": {
-            "id": "create:unprocessed_obsidian_sheet"
-          }
+          "id": "create:unprocessed_obsidian_sheet"
         }
       ]
     },
@@ -56,16 +49,12 @@
       ],
       "results": [
         {
-          "item": {
-            "id": "create:unprocessed_obsidian_sheet"
-          }
+          "id": "create:unprocessed_obsidian_sheet"
         }
       ]
     }
   ],
   "transitional_item": {
-    "item": {
-      "id": "create:unprocessed_obsidian_sheet"
-    }
+    "id": "create:unprocessed_obsidian_sheet"
   }
 }
