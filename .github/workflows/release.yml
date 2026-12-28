@@ -38,12 +38,23 @@ jobs:
       - name: Run production E2E GameTests
         run: ./scripts/run_e2e.sh
 
+      - name: Verify built mod jar
+        run: |
+          set -euo pipefail
+          jar=$(find build/libs -maxdepth 1 -name 'create-fabric-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | head -n1)
+          if [ -z "$jar" ]; then
+            echo "No built mod jar found"
+            exit 1
+          fi
+          unzip -l "$jar" | grep -q 'META-INF/jars/'
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ inputs.tag }}"
+          tag="$TAG"
           jar=$(find build/libs -maxdepth 1 -name 'create-fabric-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | head -n1)
           if [ -z "$jar" ]; then
             echo "No built mod jar found"
@@ -52,6 +63,9 @@ jobs:
           name="Create Refabricated ${tag#v}"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$jar" --clobber
+            gh release edit "$tag" \
+              --title "$name" \
+              --notes-file .github/release-body.md
           else
             gh release create "$tag" "$jar" \
               --title "$name" \
