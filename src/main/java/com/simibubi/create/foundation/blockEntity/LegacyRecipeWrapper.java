@@ -1,27 +1,17 @@
 package com.simibubi.create.foundation.blockEntity;
 
-import org.jetbrains.annotations.ApiStatus;
-
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeInput;
 
-public class LegacyRecipeWrapper implements Container, RecipeInput {
+public class LegacyRecipeWrapper implements Container {
 
 	protected final io.github.fabricators_of_create.porting_lib.transfer.item.SlottedStackStorage inv;
 
 	public LegacyRecipeWrapper(io.github.fabricators_of_create.porting_lib.transfer.item.SlottedStackStorage inv)
 	{
 		this.inv = inv;
-	}
-
-	@Override
-	@ApiStatus.NonExtendable
-	@ApiStatus.Internal
-	public int size() {
-		return getContainerSize();
 	}
 
 	/**
