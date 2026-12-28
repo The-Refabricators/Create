@@ -25,9 +25,30 @@ dev_jar="$(ls -1t build/devlibs/create-fabric-*-dev.jar | head -n1)"
 require_file "$remap_jar" "remapped jar"
 require_file "$dev_jar" "dev jar"
 
-mapping_hash="$(tr ':' '\n' < .gradle/loom-cache/remapClasspath.txt \
-  | sed -n 's#.*layered+hash\.\([0-9]\+\)-v2.*#\1#p' \
-  | tail -n1)"
+# remapClasspath.txt is only written by launch-config tasks, so a clean `build`
+# will not have it. Derive the active mapping hash from the jars remapJar created.
+mapping_hash=""
+if [[ -f .gradle/loom-cache/remapClasspath.txt ]]; then
+  mapping_hash="$(tr ':' '\n' < .gradle/loom-cache/remapClasspath.txt \
+    | sed -n 's#.*layered+hash\.\([0-9]\+\)-v2.*#\1#p' \
+    | tail -n1)"
+fi
+
+if [[ -z "$mapping_hash" ]]; then
+  mapping_hash="$(find .gradle/loom-cache/minecraftMaven -type f \
+    -name 'minecraft-merged-*-1.21.1-loom.mappings.1_21_1.layered+hash.*-v2.jar' \
+    -printf '%T@ %p\n' 2>/dev/null \
+    | sort -nr \
+    | head -n1 \
+    | sed -n 's#.*layered+hash\.\([0-9]\+\)-v2.*#\1#p')"
+fi
+
+if [[ -z "$mapping_hash" ]]; then
+  mapping_hash="$(find "$HOME/.gradle/caches/fabric-loom/1.21.1" \
+    -path '*loom.mappings.1_21_1.layered+hash.*-v2/mappings.tiny' 2>/dev/null \
+    | sed -n 's#.*layered+hash\.\([0-9]\+\)-v2.*#\1#p' \
+    | sort -V | tail -n1)"
+fi
 
 mappings_file=""
 named_mc_cp=""
@@ -36,7 +57,8 @@ if [[ -n "$mapping_hash" ]]; then
   named_mc_cp="$(find .gradle/loom-cache/minecraftMaven/net/minecraft \
     -path "*1.21.1-loom.mappings.1_21_1.layered+hash.${mapping_hash}-v2*" \
     -name "minecraft-merged-*-1.21.1-loom.mappings.1_21_1.layered+hash.${mapping_hash}-v2.jar" \
-    | head -n1)"
+    -printf '%T@ %p\n' 2>/dev/null \
+    | sort -nr | head -n1 | cut -d' ' -f2-)"
 fi
 
 if [[ -z "$mappings_file" || ! -f "$mappings_file" ]]; then
@@ -47,15 +69,26 @@ if [[ -z "$named_mc_cp" || ! -f "$named_mc_cp" ]]; then
   named_mc_cp="$(find .gradle/loom-cache/minecraftMaven/net/minecraft \
     -path '*1.21.1-loom.mappings.1_21_1.layered+hash.*-v2*' \
     -name 'minecraft-merged-*-1.21.1-loom.mappings.1_21_1.layered+hash.*-v2.jar' \
-    | sort -V | tail -n1)"
+    -printf '%T@ %p\n' \
+    | sort -nr | head -n1 | cut -d' ' -f2-)"
 fi
 
 require_file "$mappings_file" "mappings.tiny"
 require_file "$named_mc_cp" "named minecraft classpath jar"
 
-readarray -t remapped_mod_classpath < <(find .gradle/loom-cache/remapped_mods -name '*.jar' | sort)
+remapped_mods_root=".gradle/loom-cache/remapped_mods"
+mapped_mods_dir=""
+if [[ -n "$mapping_hash" ]]; then
+  mapped_mods_dir="$remapped_mods_root/loom_mappings_1_21_1_layered_hash_${mapping_hash}_v2"
+fi
+
+if [[ -n "$mapped_mods_dir" && -d "$mapped_mods_dir" ]]; then
+  readarray -t remapped_mod_classpath < <(find "$mapped_mods_dir" -name '*.jar' ! -name '*-sources.jar' | sort)
+else
+  readarray -t remapped_mod_classpath < <(find "$remapped_mods_root" -name '*.jar' ! -name '*-sources.jar' | sort)
+fi
 if [[ ${#remapped_mod_classpath[@]} -eq 0 ]]; then
-  echo "Missing remapped mod classpath jars under .gradle/loom-cache/remapped_mods" >&2
+  echo "Missing remapped mod classpath jars under $remapped_mods_root" >&2
   exit 1
 fi
 
