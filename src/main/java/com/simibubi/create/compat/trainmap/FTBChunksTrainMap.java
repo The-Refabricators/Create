@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
 
+
 public class FTBChunksTrainMap {
 
 	private static int cancelTooltips = 0;
@@ -102,7 +103,7 @@ public class FTBChunksTrainMap {
 			Mth.floor(largeMapScreen.width / regionTileSize), Mth.floor(largeMapScreen.height / regionTileSize));
 
 		List<FormattedText> tooltip = TrainMapManager.renderAndPick(graphics, Mth.floor(mouseX), Mth.floor(mouseY),
-			partialTicks, linearFiltering, bounds);
+			linearFiltering, bounds);
 
 		pose.popPose();
 

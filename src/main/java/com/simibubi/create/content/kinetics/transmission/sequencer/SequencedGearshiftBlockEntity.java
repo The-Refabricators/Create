@@ -18,8 +18,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+
 
 public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
 
@@ -139,7 +141,7 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
 		if (isPowered == isRunning)
 			return;
 		if (!level.hasNeighborSignal(worldPosition)) {
-			level.setBlock(worldPosition, getBlockState().setValue(SequencedGearshiftBlock.STATE, 0), 3);
+			level.setBlock(worldPosition, getBlockState().setValue(SequencedGearshiftBlock.STATE, 0), Block.UPDATE_ALL);
 			return;
 		}
 		if (getSpeed() == 0)
@@ -175,7 +177,7 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
 			sequenceContext = null;
 			timer = 0;
 			if (!level.hasNeighborSignal(worldPosition))
-				level.setBlock(worldPosition, getBlockState().setValue(SequencedGearshiftBlock.STATE, 0), 3);
+				level.setBlock(worldPosition, getBlockState().setValue(SequencedGearshiftBlock.STATE, 0), Block.UPDATE_ALL);
 			else
 				sendData();
 			return;
@@ -188,7 +190,7 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
 		sequenceContext = SequenceContext.fromGearshift(instruction.instruction, getTheoreticalSpeed() * getModifier(),
 			instruction.value);
 		timer = 0;
-		level.setBlock(worldPosition, getBlockState().setValue(SequencedGearshiftBlock.STATE, instructionIndex + 1), 3);
+		level.setBlock(worldPosition, getBlockState().setValue(SequencedGearshiftBlock.STATE, instructionIndex + 1), Block.UPDATE_ALL);
 	}
 
 	public Instruction getInstruction(int instructionIndex) {

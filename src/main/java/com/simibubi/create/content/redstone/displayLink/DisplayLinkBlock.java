@@ -3,8 +3,6 @@ package com.simibubi.create.content.redstone.displayLink;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-import net.createmod.catnip.platform.CatnipServices;
-
 import org.jetbrains.annotations.NotNull;
 
 import com.mojang.serialization.MapCodec;
@@ -27,6 +25,7 @@ import net.fabricmc.api.EnvType;
 
 import net.fabricmc.api.Environment;
 
+import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -130,7 +129,7 @@ public class DisplayLinkBlock extends WrenchableDirectionalBlock implements IBE<
 		boolean powered = shouldBePowered(state, worldIn, pos);
 		boolean previouslyPowered = state.getValue(POWERED);
 		if (previouslyPowered != powered) {
-			worldIn.setBlock(pos, state.cycle(POWERED), 2);
+			worldIn.setBlock(pos, state.cycle(POWERED), Block.UPDATE_CLIENTS);
 			if (!powered)
 				withBlockEntityDo(worldIn, pos, DisplayLinkBlockEntity::onNoLongerPowered);
 		}

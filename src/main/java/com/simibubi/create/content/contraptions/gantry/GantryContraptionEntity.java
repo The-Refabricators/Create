@@ -71,8 +71,7 @@ public class GantryContraptionEntity extends AbstractContraptionEntity {
 
 		double prevAxisMotion = axisMotion;
 		if (level().isClientSide) {
-			consumePendingUpdate();
-			clientOffsetDiff *= .75f;
+			clientOffsetDiff *= .75;
 			updateClientMotion();
 		}
 
@@ -245,7 +244,7 @@ public class GantryContraptionEntity extends AbstractContraptionEntity {
 		float modifier = movementAxis.getAxisDirection()
 			.getStep();
 		Vec3 motion = Vec3.atLowerCornerOf(movementAxis.getNormal())
-			.scale((axisMotion + clientOffsetDiff * modifier / 2f) * ServerSpeedProvider.get());
+			.scale((axisMotion + clientOffsetDiff * modifier / 2d) * ServerSpeedProvider.get());
 		if (sequencedOffsetLimit >= 0)
 			motion = VecHelper.clampComponentWise(motion, (float) sequencedOffsetLimit);
 		setContraptionMotion(motion);

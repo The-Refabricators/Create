@@ -5,10 +5,9 @@ import static net.createmod.catnip.math.AngleHelper.angleLerp;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.simibubi.create.AllAttachmentTypes;
 import com.simibubi.create.AllEntityTypes;
 import com.simibubi.create.api.contraption.storage.item.MountedItemStorageWrapper;
 import com.simibubi.create.content.contraptions.bearing.StabilizedContraption;
@@ -296,13 +295,13 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
 			tickActors();
 		boolean isStalled = isStalled();
 
-		MinecartController capability = null;
-		if(riding instanceof AbstractMinecart minecart)
-			capability = minecart.create$getController();
+		MinecartController controller = null;
+		if (riding instanceof AbstractMinecart minecart)
+			controller = minecart.create$getController();
 
-		if (capability != null) {
+		if (controller != null) {
 			if (!level().isClientSide())
-				capability.setStalledExternally(isStalled);
+				controller.setStalledExternally(isStalled);
 		} else {
 			if (isStalled) {
 				if (!wasStalled)

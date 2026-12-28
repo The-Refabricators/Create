@@ -56,6 +56,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -87,13 +88,11 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
-import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
 
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements SidedStorageBlockEntity {
-
+public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements SidedStorageBlockEntity, Clearable {
 	private static final Object cuttingRecipesKey = new Object();
 	public static final Supplier<RecipeType<?>> woodcuttingRecipeType =
 		Suppliers.memoize(() -> BuiltInRegistries.RECIPE_TYPE.get(ResourceLocation.fromNamespaceAndPath("druidcraft", "woodcutting")));
@@ -110,18 +109,6 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements S
 		inventory.remainingTime = -1;
 		recipeIndex = 0;
 		playEvent = ItemStack.EMPTY;
-	}
-
-	public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
-		event.registerBlockEntity(
-				net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-				AllBlockEntityTypes.SAW.get(),
-				(be, context) -> {
-					if (context != Direction.DOWN)
-						return be.inventory;
-					return null;
-				}
-		);
 	}
 
 	@Override
@@ -291,6 +278,12 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements S
 	}
 
 	@Override
+	public void clearContent() {
+		inventory.clear();
+		filtering.setFilter(ItemStack.EMPTY);
+	}
+
+	@Override
 	public void destroy() {
 		super.destroy();
 		ItemHelper.dropContents(level, worldPosition, inventory);
@@ -384,7 +377,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements S
 		for (int roll = 0; roll < rolls; roll++) {
 			List<ItemStack> results = new LinkedList<>();
 			if (recipe instanceof CuttingRecipe)
-				results = ((CuttingRecipe) recipe).rollResults();
+				results = ((CuttingRecipe) recipe).rollResults(level.random);
 			else if (recipe instanceof StonecutterRecipe || recipe.getType() == woodcuttingRecipeType.get())
 				results.add(recipe.getResultItem(level.registryAccess())
 					.copy());
@@ -392,6 +385,9 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements S
 			for (ItemStack stack : results) {
 				ItemHelper.addToList(stack, list);
 			}
+			ItemStack remainder = input.getRecipeRemainder();
+			if (!remainder.isEmpty())
+				ItemHelper.addToList(remainder, list);
 		}
 
 		for (int slot = 0; slot < list.size() && slot + 1 < inventory.getSlotCount(); slot++)
@@ -550,5 +546,4 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity implements S
 			return true;
 		return false;
 	}
-
 }

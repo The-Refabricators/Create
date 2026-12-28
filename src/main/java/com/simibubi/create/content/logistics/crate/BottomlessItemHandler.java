@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 
+
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class BottomlessItemHandler implements SingleSlotStorage<ItemVariant> {

@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 
+
 public class VanillaFluidTargets {
 
 	public static boolean canProvideFluidWithoutCapability(BlockState state) {
@@ -33,13 +34,13 @@ public class VanillaFluidTargets {
 	public static FluidStack drainBlock(Level level, BlockPos pos, BlockState state, TransactionContext ctx) {
 		if (state.hasProperty(BlockStateProperties.LEVEL_HONEY) && state.getValue(LEVEL_HONEY) >= 5) {
 			level.updateSnapshots(ctx);
-			level.setBlock(pos, state.setValue(LEVEL_HONEY, 0), 3);
+			level.setBlock(pos, state.setValue(LEVEL_HONEY, 0), Block.UPDATE_ALL);
 			return new FluidStack(FluidHelper.convertToStill(AllFluids.HONEY.get()), FluidConstants.BOTTLE);
 		}
 
 		if (state.is(Blocks.LAVA_CAULDRON)) {
 			level.updateSnapshots(ctx);
-			level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), 3);
+			level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), Block.UPDATE_ALL);
 			return new FluidStack(Fluids.LAVA, FluidConstants.BUCKET);
 		}
 
@@ -49,7 +50,7 @@ public class VanillaFluidTargets {
 			if (!lcb.isFull(state))
 				return FluidStack.EMPTY;
 			level.updateSnapshots(ctx);
-			level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), 3);
+			level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), Block.UPDATE_ALL);
 			return new FluidStack(content.fluid, FluidConstants.BUCKET);
 		}
 

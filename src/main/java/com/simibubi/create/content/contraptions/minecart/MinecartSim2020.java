@@ -4,7 +4,6 @@ import java.util.Map;
 
 import com.google.common.collect.Maps;
 import com.mojang.datafixers.util.Pair;
-import com.simibubi.create.AllAttachmentTypes;
 import com.simibubi.create.content.contraptions.minecart.capability.MinecartController;
 
 import io.github.fabricators_of_create.porting_lib.util.MinecartAndRailUtil;
@@ -21,8 +20,6 @@ import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-
-import io.github.fabricators_of_create.porting_lib.util.MinecartAndRailUtil;
 
 /**
  * Useful methods for dealing with Minecarts
@@ -54,12 +51,13 @@ public class MinecartSim2020 {
 	}
 
 	public static boolean canAddMotion(AbstractMinecart c) {
-		if (c instanceof MinecartFurnace)
-			return Mth.equal(((MinecartFurnace) c).xPush, 0)
-				&& Mth.equal(((MinecartFurnace) c).zPush, 0);
-		if (c.create$getController()
-			.isStalled())
-			return false;
+		if (c instanceof MinecartFurnace furnace)
+			return Mth.equal(furnace.xPush, 0)
+				&& Mth.equal(furnace.zPush, 0);
+
+		MinecartController controller = c.create$getController();
+		if (controller != null)
+			return !controller.isStalled();
 		return true;
 	}
 

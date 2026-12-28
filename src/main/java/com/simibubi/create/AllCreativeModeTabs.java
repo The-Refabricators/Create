@@ -7,6 +7,12 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.createmod.catnip.platform.CatnipServices;
+import net.createmod.catnip.registry.RegisteredObjectsHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.network.chat.Component;
 
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -53,6 +59,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
+
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -92,18 +99,13 @@ public class AllCreativeModeTabs {
 		static {
 			MutableObject<Predicate<Item>> isItem3d = new MutableObject<>(item -> false);
 			if (CatnipServices.PLATFORM.getEnv().isClient())
-				isItem3d.setValue(makeClient3dItemPredicate());
+				isItem3d.setValue(item -> {
+					ItemRenderer itemRenderer = Minecraft.getInstance()
+						.getItemRenderer();
+					BakedModel model = itemRenderer.getModel(new ItemStack(item), null, null, 0);
+					return model.isGui3d();
+				});
 			IS_ITEM_3D_PREDICATE = isItem3d.getValue();
-		}
-
-		@Environment(EnvType.CLIENT)
-		private static Predicate<Item> makeClient3dItemPredicate() {
-			return item -> {
-				ItemRenderer itemRenderer = Minecraft.getInstance()
-					.getItemRenderer();
-				BakedModel model = itemRenderer.getModel(new ItemStack(item), null, null, 0);
-				return model.isGui3d();
-			};
 		}
 
 		private final boolean addItems;
@@ -194,7 +196,8 @@ public class AllCreativeModeTabs {
 			});
 
 			PackageStyles.STANDARD_BOXES.forEach(item -> {
-				orderings.add(ItemOrdering.after(item, AllBlocks.PACKAGER.asItem()));
+				if (RegisteredObjectsHelper.getKeyOrThrow(item).getNamespace().equals(Create.ID))
+					orderings.add(ItemOrdering.after(item, AllBlocks.PACKAGER.asItem()));
 			});
 
 			return orderings;

@@ -3,7 +3,6 @@ package com.simibubi.create.foundation.blockEntity.behaviour;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllTags.AllItemTags;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.SidedFilteringBehaviour;
@@ -17,10 +16,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 
-import io.github.fabricators_of_create.porting_lib.common.util.EnvExecutor;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.simibubi.create.AllTags.AllItemTags;
 
 public class ValueSettingsInputHandler {
 
@@ -60,7 +58,7 @@ public class ValueSettingsInputHandler {
 			if (!valueSettingsBehaviour.isActive())
 				continue;
 			if (valueSettingsBehaviour.onlyVisibleWithWrench()
-				&& !AllItemTags.WRENCH.matches(player.getItemInHand(hand)))
+				&& !player.getItemInHand(hand).is(AllItemTags.TOOLS_WRENCH.tag))
 				continue;
 			if (valueSettingsBehaviour.getSlotPositioning()instanceof ValueBoxTransform.Sided sidedSlot) {
 				if (!sidedSlot.isSideActive(sbe.getBlockState(), ray.getDirection()))

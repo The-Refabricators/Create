@@ -3,23 +3,12 @@ package com.simibubi.create.content.decoration.copycat;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.AllBlocks;
 
 import net.createmod.catnip.data.Iterate;
-
-import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
-import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
-import net.fabricmc.fabric.api.renderer.v1.material.MaterialFinder;
-import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
-
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext.QuadTransform;
-import net.fabricmc.fabric.api.rendering.data.v1.RenderAttachedBlockView;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -97,7 +86,7 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
 
 		// fabric: need to change the default render material
 		if (shouldTransform)
-			context.pushTransform(MaterialFixer.create(material));
+			context.pushTransform(MaterialFixer.create(material, material.emissiveRendering(blockView, pos)));
 
 		emitBlockQuadsInner(blockView, state, pos, randomSupplier, context, material, cullFaceRemovalData, occlusionData);
 
@@ -125,8 +114,8 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
 		return model.getParticleIcon();
 	}
 
-	@Nullable
-	public static BlockState getMaterial(BlockState material) {
+	@NotNull
+	public static BlockState getMaterial(@Nullable BlockState material) {
 		return material == null ? AllBlocks.COPYCAT_BASE.getDefaultState() : material;
 	}
 
@@ -148,7 +137,7 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
 		}
 
 		public boolean isOccluded(Direction face) {
-			return face == null ? false : occluded[face.get3DDataValue()];
+			return face != null && occluded[face.get3DDataValue()];
 		}
 	}
 
@@ -164,26 +153,34 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
 		}
 
 		public boolean shouldRemove(Direction face) {
-			return face == null ? false : shouldRemove[face.get3DDataValue()];
+			return face != null && shouldRemove[face.get3DDataValue()];
 		}
 	}
 
-	private record MaterialFixer(RenderMaterial materialDefault) implements QuadTransform {
+	private record MaterialFixer(RenderMaterial materialDefault, boolean emissive) implements QuadTransform {
 		@Override
 		public boolean transform(MutableQuadView quad) {
-			if (quad.material().blendMode() == BlendMode.DEFAULT) {
+			RenderMaterial quadMaterial = quad.material();
+			if (quadMaterial.blendMode() == BlendMode.DEFAULT) {
 				// default needs to be changed from the Copycat's default (cutout) to the wrapped material's default.
 				quad.material(materialDefault);
+			} else if (emissive && !quadMaterial.emissive()) {
+				quad.material(materialFinder().copyFrom(quadMaterial).emissive(true).find());
 			}
 			return true;
 		}
 
-		public static MaterialFixer create(BlockState materialState) {
+		public static MaterialFixer create(BlockState materialState, boolean emissive) {
 			RenderType type = ItemBlockRenderTypes.getChunkRenderType(materialState);
 			BlendMode blendMode = BlendMode.fromRenderLayer(type);
-			MaterialFinder finder = Objects.requireNonNull(RendererAccess.INSTANCE.getRenderer()).materialFinder();
-			RenderMaterial renderMaterial = finder.blendMode(0, blendMode).find();
-			return new MaterialFixer(renderMaterial);
+			// Currently, it seems like there's no way to have different levels of emissivity in vanilla, if that changes,
+			// then this will need to aswell
+			RenderMaterial renderMaterial = materialFinder().blendMode(blendMode).emissive(emissive).find();
+			return new MaterialFixer(renderMaterial, emissive);
+		}
+
+		private static MaterialFinder materialFinder() {
+			return Objects.requireNonNull(RendererAccess.INSTANCE.getRenderer()).materialFinder();
 		}
 	}
 }

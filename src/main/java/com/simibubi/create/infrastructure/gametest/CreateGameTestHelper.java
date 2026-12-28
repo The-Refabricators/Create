@@ -75,13 +75,6 @@ public class CreateGameTestHelper extends GameTestHelper {
 	public static final int TWENTY_SECONDS = 20 * TICKS_PER_SECOND;
 	public static final int THIRTY_SECONDS = 30 * TICKS_PER_SECOND;
 
-	public static BlockPos[] rowAlongAxis(Direction.Axis axis, BlockPos origin, int count, int spacing) {
-		BlockPos[] positions = new BlockPos[count];
-		for (int i = 0; i < count; i++)
-			positions[i] = origin.relative(axis, i * spacing);
-		return positions;
-	}
-
 	private CreateGameTestHelper(GameTestInfo testInfo) {
 		super(testInfo);
 	}

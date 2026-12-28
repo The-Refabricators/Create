@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
+import com.simibubi.create.compat.computercraft.ComputerCraftProxy;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
@@ -11,8 +13,8 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import com.simibubi.create.foundation.utility.CreateLang;
 
 import dev.engine_room.flywheel.lib.transform.TransformStack;
-import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.math.AngleHelper;
+import net.createmod.catnip.math.VecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -26,7 +28,8 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 	public static final int DEFAULT_SPEED = 16;
 	public static final int MAX_SPEED = 256;
 
-	protected ScrollValueBehaviour generatedSpeed;
+	public ScrollValueBehaviour generatedSpeed;
+	public AbstractComputerBehaviour computerBehaviour;
 
 	public CreativeMotorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -42,6 +45,7 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 		generatedSpeed.value = DEFAULT_SPEED;
 		generatedSpeed.withCallback(i -> this.updateGeneratedRotation());
 		behaviours.add(generatedSpeed);
+		behaviours.add(computerBehaviour = ComputerCraftProxy.behaviour(this));
 	}
 
 	@Override
@@ -58,8 +62,7 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 		return convertToDirection(generatedSpeed.getValue(), getBlockState().getValue(CreativeMotorBlock.FACING));
 	}
 
-	class MotorValueBox extends ValueBoxTransform.Sided {
-
+	static class MotorValueBox extends ValueBoxTransform.Sided {
 		@Override
 		protected Vec3 getSouthLocation() {
 			return VecHelper.voxelSpace(8, 8, 12.5);
@@ -92,6 +95,12 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 			return direction.getAxis() != facing.getAxis();
 		}
 
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		computerBehaviour.removePeripheral();
 	}
 
 }

@@ -37,6 +37,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
@@ -58,9 +59,10 @@ public class ClipboardValueSettingsHandler {
 			return false;
 		if (!(mc.level.getBlockEntity(pos) instanceof SmartBlockEntity smartBE))
 			return false;
-		if (!(smartBE instanceof ClipboardBlockEntity) && !smartBE.getAllBehaviours()
+		if (!(smartBE instanceof ClipboardBlockEntity) && smartBE.getAllBehaviours()
 			.stream()
-			.anyMatch(b -> b instanceof ClipboardCloneable cc && cc.getClipboardKey() != null)
+			.noneMatch(b -> b instanceof ClipboardCloneable cc
+				&& cc.writeToClipboard(mc.level.registryAccess(), new CompoundTag(), target.getDirection()))
 			&& !(smartBE instanceof ClipboardCloneable))
 			return false;
 
@@ -98,7 +100,12 @@ public class ClipboardValueSettingsHandler {
 			return;
 		}
 
-		CompoundTag tagElement = player.getMainHandItem().get(AllDataComponents.CLIPBOARD_COPIED_VALUES);
+		ClipboardContent content = mc.player.getMainHandItem()
+			.get(AllDataComponents.CLIPBOARD_CONTENT);
+		if (content == null)
+			return;
+
+		CompoundTag tagElement = content.copiedValues().orElse(null);
 
 		boolean canCopy = smartBE.getAllBehaviours()
 			.stream()
@@ -146,10 +153,12 @@ public class ClipboardValueSettingsHandler {
 		if (!(world.getBlockEntity(pos) instanceof SmartBlockEntity smartBE))
 			return InteractionResult.PASS;
 
+		ClipboardContent clipboardContent = itemStack.getOrDefault(AllDataComponents.CLIPBOARD_CONTENT, ClipboardContent.EMPTY);
+
 		if (smartBE instanceof ClipboardBlockEntity cbe) {
 			if (!world.isClientSide()) {
-				List<List<ClipboardEntry>> listTo = ClipboardEntry.readAll(itemStack);
-				List<List<ClipboardEntry>> listFrom = ClipboardEntry.readAll(cbe.dataContainer);
+				List<List<ClipboardEntry>> listTo = ClipboardEntry.readAll(clipboardContent);
+				List<List<ClipboardEntry>> listFrom = ClipboardEntry.readAll(cbe.components());
 				List<ClipboardEntry> toAdd = new ArrayList<>();
 
 				for (List<ClipboardEntry> page : listFrom) {
@@ -176,10 +185,13 @@ public class ClipboardValueSettingsHandler {
 						listTo.add(page);
 					}
 					page.add(entry);
-					ClipboardOverrides.switchTo(ClipboardType.WRITTEN, itemStack);
+
+					clipboardContent = clipboardContent.setType(ClipboardType.WRITTEN);
+					itemStack.set(AllDataComponents.CLIPBOARD_CONTENT, clipboardContent);
 				}
 
-				ClipboardEntry.saveAll(listTo, itemStack);
+				clipboardContent = clipboardContent.setPages(listTo);
+				itemStack.set(AllDataComponents.CLIPBOARD_CONTENT, clipboardContent);
 			}
 
 			player.displayClientMessage(CreateLang.translate("clipboard.copied_from_clipboard", world.getBlockState(pos)
@@ -190,7 +202,8 @@ public class ClipboardValueSettingsHandler {
 				.component(), true);
 			return InteractionResult.SUCCESS;
 		}
-		CompoundTag tag = itemStack.get(AllDataComponents.CLIPBOARD_COPIED_VALUES);
+
+		CompoundTag tag = clipboardContent.copiedValues().orElse(null);
 		if (paste && tag == null)
 			return InteractionResult.PASS;
 		if (!paste)
@@ -236,19 +249,21 @@ public class ClipboardValueSettingsHandler {
 		if (world.isClientSide)
 			return anySuccess ? InteractionResult.SUCCESS : InteractionResult.PASS;
 
-		if (paste) {
-			if (!anySuccess)
-				return InteractionResult.PASS;
-			player.displayClientMessage(CreateLang.translate("clipboard.values_pasted")
-				.style(ChatFormatting.GREEN)
-				.component(), true);
-		} else {
-			if (!anySuccess)
-				return InteractionResult.PASS;
-			itemStack.set(AllDataComponents.CLIPBOARD_COPIED_VALUES, tag);
-			player.displayClientMessage(CreateLang.translate("clipboard.values_copied")
-				.style(ChatFormatting.GREEN)
-				.component(), true);
+		if (!anySuccess)
+			return InteractionResult.PASS;
+
+		player.displayClientMessage(CreateLang
+			.translate(paste ? "clipboard.pasted_to" : "clipboard.copied_from", world.getBlockState(pos)
+				.getBlock()
+				.getName()
+				.withStyle(ChatFormatting.WHITE))
+			.style(ChatFormatting.GREEN)
+			.component(), true);
+
+		if (!paste) {
+			clipboardContent = clipboardContent.setType(ClipboardType.WRITTEN);
+			clipboardContent = clipboardContent.setCopiedValues(tag);
+			itemStack.set(AllDataComponents.CLIPBOARD_CONTENT, clipboardContent);
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -12,6 +12,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 
 import net.createmod.catnip.math.BlockFace;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
@@ -44,7 +45,8 @@ public abstract class FlowSource {
 
 	public abstract boolean isEndpoint();
 
-	public void manageSource(Level world) {}
+	public void manageSource(Level world, BlockEntity networkBE) {
+	}
 
 	public void whileFlowPresent(Level world, boolean pulling) {}
 
@@ -62,7 +64,8 @@ public abstract class FlowSource {
 			this.level = null;
 		}
 
-		public void manageSource(Level world) {
+		@Override
+		public void manageSource(Level world, BlockEntity networkBE) {
 			if (world != this.level) {
 				this.level = world;
 				this.provider = StorageProvider.createForFluids(world, location.getConnectedPos());
@@ -88,7 +91,7 @@ public abstract class FlowSource {
 		}
 
 		@Override
-		public void manageSource(Level world) {
+		public void manageSource(Level world, BlockEntity networkBE) {
 			if (cached != null && cached.get() != null && !cached.get().blockEntity.isRemoved())
 				return;
 			cached = null;

@@ -2,13 +2,13 @@ package com.simibubi.create.content.equipment.armor;
 
 import java.util.List;
 
-import com.simibubi.create.AllTags.AllFluidTags;
 import com.simibubi.create.foundation.advancement.AllAdvancements;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -44,11 +44,11 @@ public class DivingHelmetItem extends BaseArmorItem {
 	}
 
 	public static void breatheUnderwater(LivingEntity entity) {
-		Level world = entity.level();
-		boolean second = world.getGameTime() % 20 == 0;
+		Level level = entity.level();
+		boolean second = level.getGameTime() % 20 == 0;
 		boolean drowning = entity.getAirSupply() == 0;
 
-		if (world.isClientSide)
+		if (level.isClientSide)
 			entity.getCustomData()
 				.remove("VisualBacktankAir");
 
@@ -59,7 +59,7 @@ public class DivingHelmetItem extends BaseArmorItem {
 		boolean lavaDiving = entity.isInLava();
 		if (!helmet.has(DataComponents.FIRE_RESISTANT) && lavaDiving)
 			return;
-		if (!entity.isEyeInFluid(AllFluidTags.DIVING_FLUIDS.tag) && !lavaDiving)
+		if (!entity.isEyeInFluid(FluidTags.WATER) && !lavaDiving)
 			return;
 		if (entity instanceof Player && ((Player) entity).isCreative())
 			return;
@@ -79,11 +79,13 @@ public class DivingHelmetItem extends BaseArmorItem {
 		if (drowning)
 			entity.setAirSupply(10);
 
-		if (world.isClientSide)
+		float visualBacktankAir = 0f;
+		for (ItemStack stack : backtanks)
+			visualBacktankAir += BacktankUtil.getAir(stack);
+
+		if (level.isClientSide)
 			entity.getCustomData()
-				.putInt("VisualBacktankAir", Math.round(backtanks.stream()
-					.map(BacktankUtil::getAir)
-					.reduce(0, Integer::sum)));
+				.putInt("VisualBacktankAir", Math.round(visualBacktankAir));
 
 		if (!second)
 			return;

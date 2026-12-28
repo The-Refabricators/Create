@@ -3,10 +3,11 @@ package com.simibubi.create.content.equipment.tool;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllSoundEvents;
 
-import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
@@ -22,15 +23,36 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 
+import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+
+import io.github.fabricators_of_create.porting_lib.enchant.CustomEnchantingBehaviorItem;
 import io.github.fabricators_of_create.porting_lib.entity.events.living.LivingAttackEvent;
 
-public class CardboardSwordItem extends SwordItem {
+public class CardboardSwordItem extends SwordItem implements CustomEnchantingBehaviorItem {
 
 	public CardboardSwordItem(Properties properties) {
 		super(AllToolMaterials.CARDBOARD, properties);
+	}
+
+	@Override
+	public boolean canBeEnchantedWith(ItemStack stack, Holder<Enchantment> enchantment, EnchantingContext context) {
+		return enchantment.is(Enchantments.KNOCKBACK);
+	}
+
+	@Override
+	public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+		ItemEnchantments enchants = book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+		for (Holder<Enchantment> enchantment : enchants.keySet()) {
+			if (!enchantment.is(Enchantments.KNOCKBACK))
+				return false;
+		}
+		return true;
 	}
 
 	public static InteractionResult cardboardSwordsMakeNoiseOnClick(Player player, Level level, InteractionHand hand,
@@ -76,8 +98,7 @@ public class CardboardSwordItem extends SwordItem {
 			return;
 
 		float yRot = livingAttacker.getYRot();
-		target.stopRiding();
-		target.knockback(knockbackStrength * 0.5F, Mth.sin(yRot * Mth.DEG_TO_RAD), -Mth.cos(yRot * Mth.DEG_TO_RAD));
+		knockback(target, knockbackStrength, yRot);
 
 		boolean targetIsPlayer = target instanceof Player;
 		MobCategory targetType = target.getType().getCategory();
@@ -90,5 +111,10 @@ public class CardboardSwordItem extends SwordItem {
 
 		livingAttacker.setDeltaMovement(livingAttacker.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
 		livingAttacker.setSprinting(false);
+	}
+
+	public static void knockback(LivingEntity target, double knockbackStrength, float yRot) {
+		target.stopRiding();
+		target.knockback(knockbackStrength * 0.5F, Mth.sin(yRot * Mth.DEG_TO_RAD), -Mth.cos(yRot * Mth.DEG_TO_RAD));
 	}
 }

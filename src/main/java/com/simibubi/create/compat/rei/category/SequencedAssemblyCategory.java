@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -34,12 +36,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.ItemLike;
 
 public class SequencedAssemblyCategory extends CreateRecipeCategory<SequencedAssemblyRecipe> {
 
@@ -279,7 +283,9 @@ public class SequencedAssemblyCategory extends CreateRecipeCategory<SequencedAss
 
 	private List<FluidIngredient> getAllFluidIngredients(SequencedAssemblyRecipe recipe) {
 		List<FluidIngredient> assemblyFluidIngredients = new ArrayList<>();
-		recipe.addAdditionalFluidIngredients(assemblyFluidIngredients);
+		for (SequencedRecipe<?> sequencedRecipe : recipe.getSequence()) {
+			assemblyFluidIngredients.addAll(sequencedRecipe.getRecipe().getFluidIngredients());
+		}
 		return assemblyFluidIngredients;
 	}
 
@@ -287,7 +293,15 @@ public class SequencedAssemblyCategory extends CreateRecipeCategory<SequencedAss
 		List<Ingredient> assemblyIngredients = new ArrayList<>();
 		assemblyIngredients.add(recipe.getIngredient());
 		assemblyIngredients.add(Ingredient.of(recipe.getTransitionalItem()));
-		recipe.addAdditionalIngredientsAndMachines(assemblyIngredients);
+		Set<ItemLike> machines = new HashSet<>();
+		for (SequencedRecipe<?> sequencedRecipe : recipe.getSequence()) {
+			NonNullList<Ingredient> sequencedIngredients = sequencedRecipe.getRecipe().getIngredients();
+			if (sequencedIngredients.size() > 1) {
+				assemblyIngredients.addAll(sequencedIngredients.subList(1, sequencedIngredients.size()));
+			}
+			sequencedRecipe.getAsAssemblyRecipe().addRequiredMachines(machines);
+		}
+		machines.stream().map(Ingredient::of).forEach(assemblyIngredients::add);
 		return assemblyIngredients;
 	}
 

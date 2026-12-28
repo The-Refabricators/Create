@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.AllShapes;
 import com.simibubi.create.AllSoundEvents;
-import com.simibubi.create.AllTags.AllItemTags;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.foundation.block.IBE;
@@ -47,6 +46,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.simibubi.create.AllTags.AllItemTags;
 
 public class ItemHatchBlock extends HorizontalDirectionalBlock
 	implements IBE<ItemHatchBlockEntity>, IWrenchable, ProperWaterloggedBlock, SecondaryUseBypassingBlock {
@@ -113,7 +113,7 @@ public class ItemHatchBlock extends HorizontalDirectionalBlock
 		boolean anyInserted = false;
 		boolean depositItemInHand = !player.isShiftKeyDown();
 
-		if (!depositItemInHand && AllItemTags.WRENCH.matches(stack))
+		if (!depositItemInHand && stack.is(AllItemTags.TOOLS_WRENCH.tag))
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
 		for (int i = 0; i < inventory.items.size(); i++) {

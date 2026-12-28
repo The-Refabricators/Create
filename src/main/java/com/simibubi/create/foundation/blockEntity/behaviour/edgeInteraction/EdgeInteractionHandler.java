@@ -23,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+
 public class EdgeInteractionHandler {
 
 	public static InteractionResult onBlockActivated(Player player, Level world, InteractionHand hand, BlockHitResult hitResult) {
@@ -37,7 +38,7 @@ public class EdgeInteractionHandler {
 		EdgeInteractionBehaviour behaviour = BlockEntityBehaviour.get(world, pos, EdgeInteractionBehaviour.TYPE);
 		if (behaviour == null)
 			return InteractionResult.PASS;
-		if (!behaviour.requiredPredicate.test(heldItem.getItem()))
+		if (!behaviour.requiredItem.test(heldItem.getItem()))
 			return InteractionResult.PASS;
 		BlockHitResult ray = RaycastHelper.rayTraceRange(world, player, 10);
 		if (ray == null)

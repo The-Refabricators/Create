@@ -6,8 +6,9 @@ import static net.minecraft.world.item.Items.HONEY_BOTTLE;
 
 import java.util.List;
 
-import javax.annotation.Nullable;
-
+import org.jetbrains.annotations.Nullable;
+import com.simibubi.create.AllTags.AllFluidTags;
+import com.simibubi.create.AllTags.AllItemTags;
 import com.simibubi.create.content.decoration.palettes.AllPaletteStoneTypes;
 import com.simibubi.create.content.fluids.VirtualFluid;
 import com.simibubi.create.content.fluids.potion.PotionFluid;
@@ -35,13 +36,23 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.DispensibleContainerItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.MapColor;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRenderHandler;
 import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
@@ -98,62 +109,74 @@ public class AllFluids {
 					.register();
 
 	public static final FluidEntry<VirtualFluid> TEA = REGISTRATE.virtualFluid("tea")
-			.lang("Builder's Tea")
-		.tag(AllTags.commonFluidTag("teas"))
-			.fluidAttributes(() -> new CreateAttributeHandler("fluid.create.tea"))
-			.onRegisterAfter(Registries.ITEM, tea -> {
-				Fluid still = tea.getSource();
-				FluidStorage.combinedItemApiProvider(AllItems.BUILDERS_TEA.get()).register(context ->
-						new FullItemFluidStorage(context, bottle -> ItemVariant.of(GLASS_BOTTLE), TransferUtil.fluidVariantOf(still), FluidConstants.BOTTLE));
+		.lang("Builder's Tea")
+		.tag(AllFluidTags.TEA.tag)
+		.fluidAttributes(() -> new CreateAttributeHandler("fluid.create.tea"))
+		.onRegisterAfter(Registries.ITEM, tea -> {
+			Fluid still = tea.getSource();
+			FluidStorage.combinedItemApiProvider(AllItems.BUILDERS_TEA.get()).register(context ->
+				new FullItemFluidStorage(context, bottle -> ItemVariant.of(GLASS_BOTTLE), TransferUtil.fluidVariantOf(still), FluidConstants.BOTTLE));
+			FluidStorage.combinedItemApiProvider(GLASS_BOTTLE).register(context ->
+				new EmptyItemFluidStorage(context, bottle -> ItemVariant.of(AllItems.BUILDERS_TEA.get()), still, FluidConstants.BOTTLE));
+		})
+		.register();
+
+	public static final FluidEntry<SimpleFlowableFluid.Flowing> HONEY =
+		REGISTRATE.standardFluid("honey")
+			.lang("Honey")
+			.fluidProperties(p -> p.levelDecreasePerBlock(2)
+				.tickRate(25)
+				.flowSpeed(3)
+				.blastResistance(100f))
+			.fluidAttributes(() -> new CreateAttributeHandler("block.create.honey", 2000, 1400))
+			.tag(Tags.Fluids.HONEY, FluidTags.WATER) // fabric: water tag controls physics
+			.source(SimpleFlowableFluid.Source::new) // TODO: remove when Registrate fixes FluidBuilder
+			.block()
+			.properties(p -> p.mapColor(MapColor.TERRACOTTA_YELLOW))
+			.build()
+			.bucket()
+			.onRegister(AllFluids::registerFluidDispenseBehavior)
+			.tag(ConventionalItemTags.BUCKETS, AllItemTags.HONEY_BUCKETS.tag)
+			.build()
+			.onRegisterAfter(Registries.ITEM, honey -> {
+				Fluid source = FluidHelper.convertToStill(honey);
+				FluidStorage.combinedItemApiProvider(HONEY_BOTTLE).register(context ->
+					new FullItemFluidStorage(context, bottle -> ItemVariant.of(GLASS_BOTTLE), TransferUtil.fluidVariantOf(source), HONEY_BOTTLE_AMOUNT));
 				FluidStorage.combinedItemApiProvider(GLASS_BOTTLE).register(context ->
-						new EmptyItemFluidStorage(context, bottle -> ItemVariant.of(AllItems.BUILDERS_TEA.get()), still, FluidConstants.BOTTLE));
+					new EmptyItemFluidStorage(context, bottle -> ItemVariant.of(HONEY_BOTTLE), source, HONEY_BOTTLE_AMOUNT));
+				FluidStorage.combinedItemApiProvider(source.getBucket()).register(context ->
+					new FullItemFluidStorage(context, bucket -> ItemVariant.of(BUCKET), TransferUtil.fluidVariantOf(source), FluidConstants.BUCKET));
+				FluidStorage.combinedItemApiProvider(BUCKET).register(context ->
+					new EmptyItemFluidStorage(context, bucket -> ItemVariant.of(source.getBucket()), source, FluidConstants.BUCKET));
 			})
 			.register();
 
-	public static final FluidEntry<SimpleFlowableFluid.Flowing> HONEY =
-			REGISTRATE.standardFluid("honey")
-					.lang("Honey")
-					.fluidProperties(p -> p.levelDecreasePerBlock(2)
-							.tickRate(25)
-							.flowSpeed(3)
-							.blastResistance(100f))
-					.fluidAttributes(() -> new CreateAttributeHandler("block.create.honey", 2000, 1400))
-					.tag(Tags.Fluids.HONEY, FluidTags.WATER) // fabric: water tag controls physics
-					.source(SimpleFlowableFluid.Source::new) // TODO: remove when Registrate fixes FluidBuilder
-					.bucket()
-					.tag(AllTags.commonItemTag("buckets/honey"))
-					.build()
-					.onRegisterAfter(Registries.ITEM, honey -> {
-						Fluid source = FluidHelper.convertToStill(honey);
-						FluidStorage.combinedItemApiProvider(HONEY_BOTTLE).register(context ->
-								new FullItemFluidStorage(context, bottle -> ItemVariant.of(GLASS_BOTTLE), TransferUtil.fluidVariantOf(source), HONEY_BOTTLE_AMOUNT));
-						FluidStorage.combinedItemApiProvider(GLASS_BOTTLE).register(context ->
-								new EmptyItemFluidStorage(context, bottle -> ItemVariant.of(HONEY_BOTTLE), source, HONEY_BOTTLE_AMOUNT));
-						FluidStorage.combinedItemApiProvider(source.getBucket()).register(context ->
-								new FullItemFluidStorage(context, bucket -> ItemVariant.of(BUCKET), TransferUtil.fluidVariantOf(source), FluidConstants.BUCKET));
-						FluidStorage.combinedItemApiProvider(BUCKET).register(context ->
-								new EmptyItemFluidStorage(context, bucket -> ItemVariant.of(source.getBucket()), source, FluidConstants.BUCKET));
-					})
-					.register();
-
 	public static final FluidEntry<SimpleFlowableFluid.Flowing> CHOCOLATE =
-			REGISTRATE.standardFluid("chocolate")
-					.lang("Chocolate")
-					.tag(AllTags.commonFluidTag("chocolates"), FluidTags.WATER) // fabric: water tag controls physics
-					.fluidProperties(p -> p.levelDecreasePerBlock(2)
-							.tickRate(25)
-							.flowSpeed(3)
-							.blastResistance(100f))
-					.fluidAttributes(() -> new CreateAttributeHandler("block.create.chocolate", 1500, 1400))
-					.onRegisterAfter(Registries.ITEM, chocolate -> {
-						Fluid source = FluidHelper.convertToStill(chocolate);
-						// transfer values
-						FluidStorage.combinedItemApiProvider(source.getBucket()).register(context ->
-								new FullItemFluidStorage(context, bucket -> ItemVariant.of(BUCKET), TransferUtil.fluidVariantOf(source), FluidConstants.BUCKET));
-						FluidStorage.combinedItemApiProvider(BUCKET).register(context ->
-								new EmptyItemFluidStorage(context, bucket -> ItemVariant.of(source.getBucket()), source, FluidConstants.BUCKET));
-					})
-					.register();
+		REGISTRATE.standardFluid("chocolate")
+			.lang("Chocolate")
+			.tag(AllFluidTags.CHOCOLATE.tag, FluidTags.WATER) // fabric: water tag controls physics
+			.fluidProperties(p -> p.levelDecreasePerBlock(2)
+				.tickRate(25)
+				.flowSpeed(3)
+				.blastResistance(100f))
+			.fluidAttributes(() -> new CreateAttributeHandler("block.create.chocolate", 1500, 1400))
+			.source(SimpleFlowableFluid.Source::new)
+			.block()
+			.properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN))
+			.build()
+			.bucket()
+			.onRegister(AllFluids::registerFluidDispenseBehavior)
+			.tag(ConventionalItemTags.BUCKETS, AllItemTags.CHOCOLATE_BUCKETS.tag)
+			.build()
+			.onRegisterAfter(Registries.ITEM, chocolate -> {
+				Fluid source = FluidHelper.convertToStill(chocolate);
+				// transfer values
+				FluidStorage.combinedItemApiProvider(source.getBucket()).register(context ->
+					new FullItemFluidStorage(context, bucket -> ItemVariant.of(BUCKET), TransferUtil.fluidVariantOf(source), FluidConstants.BUCKET));
+				FluidStorage.combinedItemApiProvider(BUCKET).register(context ->
+					new EmptyItemFluidStorage(context, bucket -> ItemVariant.of(source.getBucket()), source, FluidConstants.BUCKET));
+			})
+			.register();
 
 	// Load this class
 
@@ -208,22 +231,23 @@ public class AllFluids {
 		return null;
 	}
 
-//	/**
-//	 * Removing alpha from tint prevents optifine from forcibly applying biome
-//	 * colors to modded fluids (Makes translucent fluids disappear)
-//	 */
-//	private static class NoColorFluidAttributes extends FluidAttributes {
-//
-//		protected NoColorFluidAttributes(Builder builder, Fluid fluid) {
-//			super(builder, fluid);
-//		}
-//
-//		@Override
-//		public int getColor(BlockAndTintGetter world, BlockPos pos) {
-//			return 0x00ffffff;
-//		}
-//
-//	}
+	private static final DispenseItemBehavior DEFAULT = new DefaultDispenseItemBehavior();
+	private static final DispenseItemBehavior DISPENSE_FLUID = new DefaultDispenseItemBehavior(){
+			@Override
+			protected ItemStack execute(BlockSource pSource, ItemStack pStack) {
+				DispensibleContainerItem dispensibleContainerItem = (DispensibleContainerItem) pStack.getItem();
+				BlockPos pos = pSource.pos().relative(pSource.state().getValue(DispenserBlock.FACING));
+				Level level = pSource.level();
+				if (dispensibleContainerItem.emptyContents(null, level, pos, null)) {
+					return new ItemStack(Items.BUCKET);
+				}
+				return DEFAULT.dispense(pSource, pStack);
+			}
+		};
+
+	private static void registerFluidDispenseBehavior(BucketItem bucket) {
+		DispenserBlock.registerBehavior(bucket, DISPENSE_FLUID);
+	}
 
 	@Environment(EnvType.CLIENT)
 	public static class PotionFluidVariantRenderHandler implements FluidVariantRenderHandler {

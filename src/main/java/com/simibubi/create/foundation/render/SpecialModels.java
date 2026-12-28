@@ -30,14 +30,14 @@ public class SpecialModels {
 				return EmptyModel.INSTANCE;
 			}
 			return new BakedModelBuilder(bakedModel)
-				.materialFunc((renderType, aBoolean) -> {
-					var material = ModelUtil.getMaterial(renderType, aBoolean);
+				.materialFunc((renderType, shaded, ao) -> {
+					var material = ModelUtil.getMaterial(renderType, shaded, ao);
 					if (material == null) {
 						return null;
 					}
 					return SimpleMaterial.builderOf(material)
 						.light(key.light)
-						.cardinalLightingMode(key.cardinalLightingMode)
+						.cardinalLightingMode(shaded ? key.cardinalLightingMode : CardinalLightingMode.OFF)
 						.build();
 				})
 				.build();
@@ -64,6 +64,10 @@ public class SpecialModels {
 
 	public static Model flatLit(PartialModel partial) {
 		return FLAT.get(new Key(partial, LightShaders.FLAT, CardinalLightingMode.ENTITY));
+	}
+
+	public static Model smoothLit(PartialModel partial) {
+		return FLAT.get(new Key(partial, LightShaders.SMOOTH, CardinalLightingMode.ENTITY));
 	}
 
 	public static Model flatChunk(PartialModel partial) {

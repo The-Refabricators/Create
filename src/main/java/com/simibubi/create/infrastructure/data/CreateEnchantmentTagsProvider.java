@@ -4,13 +4,14 @@ import java.util.concurrent.CompletableFuture;
 
 import com.simibubi.create.AllEnchantments;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.EnchantmentTagsProvider;
 import net.minecraft.tags.EnchantmentTags;
 
 public class CreateEnchantmentTagsProvider extends EnchantmentTagsProvider {
-	public CreateEnchantmentTagsProvider(PackOutput output, CompletableFuture<Provider> lookupProvider) {
+	public CreateEnchantmentTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
 		super(output, lookupProvider);
 	}
 

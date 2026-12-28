@@ -4,7 +4,6 @@ import com.simibubi.create.Create;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
 
 import dev.ftb.mods.ftblibrary.FTBLibraryClient;
-import dev.ftb.mods.ftblibrary.config.FTBLibraryClientConfig;
 import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;

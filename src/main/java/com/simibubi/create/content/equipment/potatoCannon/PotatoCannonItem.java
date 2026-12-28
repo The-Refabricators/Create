@@ -1,7 +1,6 @@
 package com.simibubi.create.content.equipment.potatoCannon;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
@@ -53,11 +52,14 @@ import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 
 import io.github.fabricators_of_create.porting_lib.item.EntitySwingListenerItem;
 import io.github.fabricators_of_create.porting_lib.item.ReequipAnimationItem;
 
 public class PotatoCannonItem extends ProjectileWeaponItem implements CustomArmPoseItem, EntitySwingListenerItem, ReequipAnimationItem {
+	private static final Predicate<ItemStack> AMMO_PREDICATE = s ->
+		PotatoCannonProjectileType.getTypeValueForItem(GlobalRegistryAccess.getOrThrow(), s.getItem()).isPresent();
 
 	public PotatoCannonItem(Properties properties) {
 		super(properties);
@@ -90,19 +92,18 @@ public class PotatoCannonItem extends ProjectileWeaponItem implements CustomArmP
 		if (ammoStack.isEmpty())
 			return null;
 
-		Optional<PotatoCannonProjectileType> optionalType =
-			PotatoCannonProjectileType.getTypeValueForItem(registryAccess, ammoStack.getItem());
-		if (optionalType.isEmpty())
-			return null;
-
-		return new Ammo(ammoStack, optionalType.get());
+		return PotatoCannonProjectileType.getTypeValueForItem(registryAccess, ammoStack.getItem())
+			.map(type -> new Ammo(ammoStack, type))
+			.orElse(null);
 	}
 
 	@Override
-	protected void shootProjectile(LivingEntity shooter, Projectile projectile, int index, float velocity, float inaccuracy, float angle, @Nullable LivingEntity target) {}
+	protected void shootProjectile(LivingEntity shooter, Projectile projectile, int index, float velocity, float inaccuracy, float angle, @Nullable LivingEntity target) {
+	}
 
 	@Override
-	protected void shoot(ServerLevel level, LivingEntity shooter, InteractionHand hand, ItemStack weapon, List<ItemStack> projectileItems, float velocity, float inaccuracy, boolean isCrit, @Nullable LivingEntity target) {}
+	protected void shoot(ServerLevel level, LivingEntity shooter, InteractionHand hand, ItemStack weapon, List<ItemStack> projectileItems, float velocity, float inaccuracy, boolean isCrit, @Nullable LivingEntity target) {
+	}
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
@@ -256,13 +257,21 @@ public class PotatoCannonItem extends ProjectileWeaponItem implements CustomArmP
 
 	@Override
 	public Predicate<ItemStack> getAllSupportedProjectiles() {
-		return stack -> PotatoCannonProjectileType.getTypeValueForItem(GlobalRegistryAccess.getOrThrow(), stack.getItem())
-			.isPresent();
+		return AMMO_PREDICATE;
 	}
 
 	@Override
 	public int getDefaultProjectileRange() {
 		return 15;
+	}
+
+	@Override
+	public boolean canBeEnchantedWith(ItemStack stack, Holder<Enchantment> enchantment, EnchantingContext context) {
+		if (enchantment.is(Enchantments.INFINITY))
+			return false;
+		if (enchantment.is(Enchantments.LOOTING))
+			return true;
+		return super.canBeEnchantedWith(stack, enchantment, context);
 	}
 
 	@Override
@@ -286,7 +295,7 @@ public class PotatoCannonItem extends ProjectileWeaponItem implements CustomArmP
 
 	@Override
 	public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
-		return false;
+		return true;
 	}
 
 	@Override

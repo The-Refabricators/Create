@@ -1,6 +1,7 @@
 package com.simibubi.create.content.logistics.chute;
 
 import com.simibubi.create.foundation.item.ItemHelper;
+import com.simibubi.create.infrastructure.fabric.item.ItemUtils;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
@@ -34,11 +35,12 @@ public class ChuteItemHandler extends SingleVariantStorage<ItemVariant> {
 
 	@Override
 	protected long getCapacity(ItemVariant variant) {
-		return Math.min(64, variant.getItem().getDefaultMaxStackSize());
+		return ItemUtils.getMaxStackSize(variant);
 	}
 
 	@Override
 	protected ItemVariant getBlankVariant() {
 		return ItemVariant.blank();
 	}
+
 }

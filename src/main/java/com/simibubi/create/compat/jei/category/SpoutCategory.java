@@ -11,7 +11,7 @@ import com.simibubi.create.compat.jei.category.animations.AnimatedSpout;
 import com.simibubi.create.content.fluids.potion.PotionFluidHandler;
 import com.simibubi.create.content.fluids.transfer.FillingRecipe;
 import com.simibubi.create.content.fluids.transfer.GenericItemFilling;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import com.simibubi.create.foundation.item.ItemHelper;
@@ -59,7 +59,7 @@ public class SpoutCategory extends CreateRecipeCategory<FillingRecipe> {
 				FluidStack fluidFromPotionItem = PotionFluidHandler.getFluidFromPotionItem(stack);
 				Ingredient bottle = Ingredient.of(Items.GLASS_BOTTLE);
 				ResourceLocation id = Create.asResource("potions");
-				FillingRecipe recipe = new ProcessingRecipeBuilder<>(FillingRecipe::new, id)
+				FillingRecipe recipe = new StandardProcessingRecipe.Builder<>(FillingRecipe::new, id)
 						.withItemIngredients(bottle)
 						.withFluidIngredients(FluidIngredient.fromFluidStack(fluidFromPotionItem))
 						.withSingleItemOutput(stack)
@@ -91,7 +91,7 @@ public class SpoutCategory extends CreateRecipeCategory<FillingRecipe> {
 					continue;
 				FluidStack fluidCopy = fluidStack.copy();
 				fluidCopy.setAmount(FluidConstants.BUCKET);
-				TransferUtil.insert(copyStorage, fluidStack);
+				TransferUtil.insert(copyStorage, fluidCopy);
 				ItemStack container = context.getItemVariant().toStack(TransferUtil.truncateLong(context.getAmount()));
 				if (ItemHelper.sameItem(container, copy))
 					continue;
@@ -101,13 +101,14 @@ public class SpoutCategory extends CreateRecipeCategory<FillingRecipe> {
 				Ingredient bucket = Ingredient.of(stack);
 				ResourceLocation itemName = RegisteredObjectsHelper.getKeyOrThrow(stack.getItem());
 				ResourceLocation fluidName = RegisteredObjectsHelper.getKeyOrThrow(fluidCopy.getFluid());
-				ResourceLocation recipeId = Create.asResource("fill_" + itemName.getNamespace() + "_" + itemName.getPath()
+				ResourceLocation id = Create.asResource("fill_" + itemName.getNamespace() + "_" + itemName.getPath()
 					+ "_with_" + fluidName.getNamespace() + "_" + fluidName.getPath());
-				consumer.accept(new RecipeHolder<>(recipeId, new ProcessingRecipeBuilder<>(FillingRecipe::new, recipeId)
+				FillingRecipe recipe = new StandardProcessingRecipe.Builder<>(FillingRecipe::new, id)
 					.withItemIngredients(bucket)
 					.withFluidIngredients(FluidIngredient.fromFluidStack(fluidCopy))
 					.withSingleItemOutput(container)
-					.build()));
+					.build();
+				consumer.accept(new RecipeHolder<>(id, recipe));
 			}
 		}
 	}

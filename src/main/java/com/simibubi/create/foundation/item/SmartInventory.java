@@ -10,7 +10,10 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+
+import net.minecraft.world.item.ItemStack;
 
 public class SmartInventory extends ItemStackHandler {
 
@@ -18,9 +21,14 @@ public class SmartInventory extends ItemStackHandler {
 	protected boolean insertionAllowed;
 	protected boolean stackNonStackables;
 	protected int stackSize;
+	private BiPredicate<Integer, ItemStack> isValid = super::isItemValid;
 
 	public SmartInventory(int slots, SyncedBlockEntity be) {
 		this(slots, be, 64, false);
+	}
+
+	public SmartInventory(int slots, SyncedBlockEntity be, BiPredicate<Integer, ItemStack> isValid) {
+		this(slots, be, 64, false, isValid);
 	}
 
 	public SmartInventory(int slots, SyncedBlockEntity be, int stackSize, boolean stackNonStackables) {
@@ -30,6 +38,11 @@ public class SmartInventory extends ItemStackHandler {
 		extractionAllowed = true;
 		this.stackSize = stackSize;
 		this.blockEntity = be;
+	}
+
+	public SmartInventory(int slots, SyncedBlockEntity be, int stackSize, boolean stackNonStackables, BiPredicate<Integer, ItemStack> isValid) {
+		this(slots, be, stackSize, stackNonStackables);
+		this.isValid = isValid;
 	}
 
 	public SmartInventory withMaxStackSize(int maxStackSize) {
@@ -96,6 +109,11 @@ public class SmartInventory extends ItemStackHandler {
 		if (updateCallback != null)
 			updateCallback.accept(slot);
 		blockEntity.notifyUpdate();
+	}
+
+	@Override
+	public boolean isItemValid(int slot, ItemStack stack) {
+		return isValid.test(slot, stack);
 	}
 
 	@Override

@@ -9,9 +9,12 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.advancement.AllAdvancements;
 
+import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 @Mixin(SmithingMenu.class)
 public class SmithingMenuMixin {
@@ -34,6 +37,13 @@ public class SmithingMenuMixin {
 		)
 	)
 	private ItemStack create$preventUnbreakingOnBacktanks(ItemStack original) {
+		if (AllItems.COPPER_BACKTANK.isIn(original) || AllItems.NETHERITE_BACKTANK.isIn(original)) {
+			ItemEnchantments.Mutable mutableEnchantments =
+				new ItemEnchantments.Mutable(original.getEnchantments());
+			mutableEnchantments.removeIf(enchant -> !original.canBeEnchantedWith(enchant, EnchantingContext.ACCEPTABLE));
+			original.set(DataComponents.ENCHANTMENTS, mutableEnchantments.toImmutable());
+		}
+
 		return original;
 	}
 }

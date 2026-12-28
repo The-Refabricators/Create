@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
 
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
+
 /**
  * Event that is fired just before a SmartBlockEntity is being deserialized<br>
  * Also if a new one is placed<br>
@@ -50,6 +51,7 @@ public class BlockEntityBehaviourEvent {
 
 	public <T extends SmartBlockEntity> void forType(BlockEntityType<T> type, Consumer<T> action) {
 		if (smartBlockEntity.getType() == type) {
+			//noinspection unchecked
 			action.accept((T) smartBlockEntity);
 		}
 	}

@@ -11,17 +11,8 @@ import com.simibubi.create.foundation.gui.ModularGuiLineBuilder;
 import com.simibubi.create.foundation.utility.CreateLang;
 
 import net.createmod.catnip.lang.Lang;
-
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -32,10 +23,8 @@ import net.minecraft.world.level.Level;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-
-import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 
 public class ItemThresholdCondition extends CargoThresholdCondition {
 
@@ -61,18 +50,17 @@ public class ItemThresholdCondition extends CargoThresholdCondition {
 		for (Carriage carriage : train.carriages) {
 			Storage<ItemVariant> items = carriage.storage.getAllItems();
 			for (StorageView<ItemVariant> view : items.nonEmptyViews()) {
-					ItemVariant variant = view.getResource();
-					if (!stack.test(level, variant.toStack()))
-						continue;
+				ItemStack stackInSlot = view.getResource().toStack();
+				if (!stack.test(level, stackInSlot))
+					continue;
 
-					if (stacks) {
-						ItemStack sample = variant.toStack(1);
-						int maxStackSize = sample.getOrDefault(DataComponents.MAX_STACK_SIZE, 64);
-						foundItems += view.getAmount() / maxStackSize;
-					} else
-						foundItems += view.getAmount();
-				}
+				// fabric: a view may hold more than one stack, count every full one
+				if (stacks)
+					foundItems += view.getAmount() / stackInSlot.getMaxStackSize();
+				else
+					foundItems += view.getAmount();
 			}
+		}
 
 		requestStatusToUpdate(foundItems, context);
 		return operator.test(foundItems, target);

@@ -12,10 +12,10 @@ import com.simibubi.create.compat.archEx.ArchExCompat;
 import com.simibubi.create.foundation.advancement.AllAdvancements;
 import com.simibubi.create.foundation.data.DamageTypeTagGen;
 import com.simibubi.create.foundation.data.TagLangGen;
-import com.simibubi.create.foundation.data.recipe.MechanicalCraftingRecipeGen;
-import com.simibubi.create.foundation.data.recipe.ProcessingRecipeGen;
-import com.simibubi.create.foundation.data.recipe.SequencedAssemblyRecipeGen;
-import com.simibubi.create.foundation.data.recipe.StandardRecipeGen;
+import com.simibubi.create.foundation.data.recipe.CreateMechanicalCraftingRecipeGen;
+import com.simibubi.create.foundation.data.recipe.CreateRecipeProvider;
+import com.simibubi.create.foundation.data.recipe.CreateSequencedAssemblyRecipeGen;
+import com.simibubi.create.foundation.data.recipe.CreateStandardRecipeGen;
 import com.simibubi.create.foundation.ponder.CreatePonderPlugin;
 import com.simibubi.create.foundation.utility.FilesHelper;
 import com.tterrag.registrate.providers.ProviderType;
@@ -25,6 +25,7 @@ import net.minecraft.core.RegistrySetBuilder;
 
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 
 import io.github.fabricators_of_create.porting_lib.data.ExistingFileHelper;
 
@@ -57,12 +58,14 @@ public class CreateDatagen implements DataGeneratorEntrypoint {
 		pack.addProvider(CreateMountedItemStorageTypeTagsProvider::new);
 		pack.addProvider(DamageTypeTagGen::new);
 		pack.addProvider(AllAdvancements::new);
-		pack.addProvider(StandardRecipeGen::new);
-		pack.addProvider(MechanicalCraftingRecipeGen::new);
-		pack.addProvider(SequencedAssemblyRecipeGen::new);
+		pack.addProvider(CreateStandardRecipeGen::new);
+		pack.addProvider(CreateMechanicalCraftingRecipeGen::new);
+		pack.addProvider(CreateSequencedAssemblyRecipeGen::new);
 		pack.addProvider(VanillaHatOffsetGenerator::new);
 		pack.addProvider(CreateEnchantmentTagsProvider::new);
-		pack.addProvider(ProcessingRecipeGen::registerAll);
+		// fabric: explicit parameter type, a method reference is ambiguous with the vanilla overload
+		pack.addProvider((FabricDataOutput output) -> new CreateWikiBlockInfoProvider(output));
+		pack.addProvider(CreateRecipeProvider::registerAllProcessing);
 	}
 
 	private static void addExtraRegistrateData() {
@@ -77,6 +80,7 @@ public class CreateDatagen implements DataGeneratorEntrypoint {
 			AllSoundEvents.provideLang(langConsumer);
 			AllKeys.provideLang(langConsumer);
 			providePonderLang(langConsumer);
+			new TagLangGenerator(langConsumer).generate();
 		});
 	}
 

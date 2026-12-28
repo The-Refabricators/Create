@@ -49,6 +49,7 @@ import com.simibubi.create.foundation.block.ItemUseOverrides;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsInputHandler;
 import com.simibubi.create.foundation.blockEntity.behaviour.edgeInteraction.EdgeInteractionHandler;
 import com.simibubi.create.foundation.recipe.RecipeFinder;
+import com.simibubi.create.foundation.recipe.trie.RecipeTrieFinder;
 import com.simibubi.create.foundation.utility.ServerSpeedProvider;
 import com.simibubi.create.foundation.utility.TickBasedCache;
 import com.simibubi.create.infrastructure.command.AllCommands;
@@ -165,6 +166,7 @@ public class CommonEvents {
 	public static void addReloadListeners() {
 		ResourceManagerHelper helper = ResourceManagerHelper.get(PackType.SERVER_DATA);
 		helper.registerReloadListener(RecipeFinder.LISTENER);
+		helper.registerReloadListener(RecipeTrieFinder.LISTENER);
 		helper.registerReloadListener(BeltHelper.LISTENER);
 	}
 

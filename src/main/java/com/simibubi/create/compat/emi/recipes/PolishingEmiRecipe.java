@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.compat.emi.CreateEmiPlugin;
+import com.simibubi.create.content.equipment.sandPaper.SandPaperItemComponent;
 import com.simibubi.create.content.equipment.sandPaper.SandPaperPolishingRecipe;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 
@@ -35,7 +36,7 @@ public class PolishingEmiRecipe extends CreateEmiRecipe<SandPaperPolishingRecipe
 		if (!ingredients.isEmpty() && !ingredients.get(0).isEmpty()) {
 			ItemStack[] matchingStacks = ingredients.get(0).getItems();
 			ItemStack stack = AllItems.SAND_PAPER.asStack();
-			stack.set(AllDataComponents.SAND_PAPER_POLISHING, matchingStacks[0]);
+			stack.set(AllDataComponents.SAND_PAPER_POLISHING, new SandPaperItemComponent(matchingStacks[0]));
 			stack.set(AllDataComponents.SAND_PAPER_JEI, Unit.INSTANCE);
 			widgets.addDrawable(49, 4, 0, 0, (graphics, mouseX, mouseY, delta) -> {
 				PoseStack matrices = graphics.pose();

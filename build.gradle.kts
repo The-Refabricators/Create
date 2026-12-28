@@ -18,8 +18,8 @@ val loaderVersion = "0.16.10"
 val fapiVersion = "0.116.1+1.21.1"
 
 // in-house dependencies
-val flywheelVersion = "1.0.1-11"
-val ponderVersion = "1.0.56"
+val flywheelVersion = "1.0.6"
+val ponderVersion = "1.0.69"
 val registrateVersion = "1.3.77-MC1.21.1"
 
 // external dependencies

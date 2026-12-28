@@ -3,7 +3,7 @@ package com.simibubi.create.content.kinetics.mechanicalArm;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.Create;
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
@@ -397,21 +397,21 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
 		if (armInteractionPoint != null && armInteractionPoint.isValid()) {
 			try (Transaction t = TransferUtil.openTransaction()) {
 				int amountExtracted = getDistributableAmount(armInteractionPoint);
-				if (amountExtracted == 0)
-					return;
-				ItemStack prevHeld = heldItem;
-				heldItem = armInteractionPoint.extract(amountExtracted, t);
-				phase = Phase.SEARCH_OUTPUTS;
-				chasedPointProgress = 0;
-				chasedPointIndex = -1;
-				sendData();
-				setChanged();
+				if (amountExtracted != 0) {
+					ItemStack prevHeld = heldItem;
+					heldItem = armInteractionPoint.extract(amountExtracted, t);
+					phase = Phase.SEARCH_OUTPUTS;
+					chasedPointProgress = 0;
+					chasedPointIndex = -1;
+					sendData();
+					setChanged();
 
-				if (!ItemStack.isSameItem(heldItem, prevHeld))
-					level.playSound(null, worldPosition, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, .125f,
+					if (!ItemStack.isSameItem(heldItem, prevHeld))
+						level.playSound(null, worldPosition, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, .125f,
 							.5f + Create.RANDOM.nextFloat() * .25f);
-				t.commit();
-				return;
+					t.commit();
+					return;
+				}
 			}
 		}
 
@@ -657,7 +657,7 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
 
 		SelectionMode(AllIcons icon) {
 			this.icon = icon;
-			this.translationKey = "mechanical_arm.selection_mode." + Lang.asId(name());
+			this.translationKey = "create.mechanical_arm.selection_mode." + Lang.asId(name());
 		}
 
 		@Override

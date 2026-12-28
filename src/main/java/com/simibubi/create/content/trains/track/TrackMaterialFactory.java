@@ -1,6 +1,9 @@
 package com.simibubi.create.content.trains.track;
 
 import java.util.function.Supplier;
+import java.util.stream.Stream;
+
+import io.github.fabricators_of_create.porting_lib.mixin.accessors.common.accessor.TagValueAccessor;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -9,6 +12,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.simibubi.create.foundation.data.recipe.CommonMetal;
 import com.tterrag.registrate.util.nullness.NonNullSupplier;
 
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
@@ -17,12 +21,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
+
 public class TrackMaterialFactory {
 	private final ResourceLocation id;
 	private String langName;
 	private NonNullSupplier<NonNullSupplier<? extends TrackBlock>> trackBlock;
 	private Ingredient sleeperIngredient = Ingredient.EMPTY;
-	private Ingredient railsIngredient = Ingredient.of(ConventionalItemTags.IRON_NUGGETS);
+	private Ingredient railsIngredient = Ingredient.fromValues(Stream.of(TagValueAccessor.createTagValue(ConventionalItemTags.IRON_NUGGETS), TagValueAccessor.createTagValue(CommonMetal.ZINC.nuggets)));
 	private ResourceLocation particle;
 	private TrackMaterial.TrackType trackType = TrackMaterial.TrackType.STANDARD;
 

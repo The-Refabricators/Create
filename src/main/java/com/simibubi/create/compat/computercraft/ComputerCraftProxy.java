@@ -3,6 +3,7 @@ package com.simibubi.create.compat.computercraft;
 import java.util.function.Function;
 
 import com.simibubi.create.compat.Mods;
+import com.simibubi.create.compat.computercraft.implementation.ComputerBehaviour;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 
 public class ComputerCraftProxy {
@@ -13,9 +14,9 @@ public class ComputerCraftProxy {
 	}
 
 	private static void registerWithDependency() {
-		// Optional implementation classes are currently excluded in this port branch.
-		// Keep compat API stable by falling back to the no-op behavior.
-		computerFactory = fallbackFactory;
+		/* Comment if computercraft.implementation is not in the source set */
+		 computerFactory = ComputerBehaviour::new;
+		ComputerBehaviour.registerItemDetailProviders();
 	}
 
 	private static Function<SmartBlockEntity, ? extends AbstractComputerBehaviour> fallbackFactory;

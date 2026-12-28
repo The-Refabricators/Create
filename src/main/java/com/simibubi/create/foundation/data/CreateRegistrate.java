@@ -12,9 +12,6 @@ import java.util.function.Supplier;
 
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModelRenderer;
 import com.simibubi.create.foundation.item.render.CustomRenderedItems;
-import com.simibubi.create.foundation.mixin.accessor.AbstractRegistrateAccessor;
-import com.simibubi.create.impl.registrate.CreateRegistrateRegistrationCallbackImpl;
-import com.simibubi.create.impl.registrate.CreateRegistrateRegistrationCallbackImpl.CallbackImpl;
 
 import com.tterrag.registrate.builders.ItemBuilder;
 import com.tterrag.registrate.fabric.SimpleFlowableFluid;
@@ -24,7 +21,6 @@ import com.tterrag.registrate.util.nullness.NonNullUnaryOperator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.CreateClient;
@@ -32,6 +28,7 @@ import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.api.contraption.storage.fluid.MountedFluidStorageType;
 import com.simibubi.create.api.contraption.storage.item.MountedItemStorageType;
+import com.simibubi.create.api.registrate.CreateRegistrateRegistrationCallback;
 import com.simibubi.create.api.registry.CreateRegistries;
 import com.simibubi.create.api.registry.registrate.SimpleBuilder;
 import com.simibubi.create.content.decoration.encasing.CasingConnectivity;
@@ -44,7 +41,6 @@ import com.tterrag.registrate.builders.BlockBuilder;
 import com.tterrag.registrate.builders.BlockEntityBuilder.BlockEntityFactory;
 import com.tterrag.registrate.builders.Builder;
 import com.tterrag.registrate.builders.FluidBuilder;
-import com.tterrag.registrate.providers.RegistrateDataProvider;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 import com.tterrag.registrate.util.nullness.NonNullConsumer;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
@@ -83,7 +79,12 @@ public class CreateRegistrate extends AbstractRegistrate<CreateRegistrate> {
 	}
 
 	public static CreateRegistrate create(String modid) {
-		return new CreateRegistrate(modid);
+		CreateRegistrate registrate = new CreateRegistrate(modid);
+		// The registrate is registered here instead of in the constructor so that if a subclass
+		// overrides the addRegisterCallback to be dependent on some sort of state initialized in the constructor,
+		// it won't explode. The consequence is that subclasses must manually provide their registrate to the callback API
+		CreateRegistrateRegistrationCallback.provideRegistrate(registrate);
+		return registrate;
 	}
 
 	public static boolean isInCreativeTab(RegistryEntry<?, ?> entry, ResourceKey<CreativeModeTab> tab) {
@@ -123,15 +124,6 @@ public class CreateRegistrate extends AbstractRegistrate<CreateRegistrate> {
 		}
 		if (currentTab != null)
 			TAB_LOOKUP.put(entry, currentTab);
-
-		for (CallbackImpl<?> callback : CreateRegistrateRegistrationCallbackImpl.CALLBACKS_VIEW) {
-			String modId = callback.id().getNamespace();
-			String entryId = callback.id().getPath();
-			if (callback.registry().equals(type) && getModid().equals(modId) && name.equals(entryId)) {
-				//noinspection unchecked
-				((Consumer<T>) callback.callback()).accept(entry.get());
-			}
-		}
 
 		return entry;
 	}
@@ -355,11 +347,5 @@ public class CreateRegistrate extends AbstractRegistrate<CreateRegistrate> {
 				CustomRenderedItems.register(entry);
 			}
 		}
-	}
-
-	@ApiStatus.Internal
-	public RegistrateDataProvider setDataProvider(RegistrateDataProvider provider) {
-		((AbstractRegistrateAccessor) this).create$setProvider(provider);
-		return provider;
 	}
 }

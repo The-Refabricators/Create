@@ -6,17 +6,17 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
-import javax.annotation.Nonnull;
+import org.jetbrains.annotations.NotNull;
 
 import com.simibubi.create.AllRecipeTypes;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder.ProcessingRecipeParams;
+import com.simibubi.create.content.processing.recipe.ProcessingRecipeParams;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.TankSegment;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
+import com.simibubi.create.foundation.recipe.DummyCraftingContainer;
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 
 import com.simibubi.create.infrastructure.fabric.transfer.TransactionSuccessCallback;
@@ -40,7 +40,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import com.simibubi.create.infrastructure.fabric.transfer.fluid.FluidStack;
 
-public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
+public class BasinRecipe extends StandardProcessingRecipe<RecipeInput> {
 
 	public static boolean match(BasinBlockEntity basin, Recipe<?> recipe) {
 		FilteringBehaviour filter = basin.getFilter();
@@ -76,9 +76,7 @@ public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
 		if (availableItems == null || availableFluids == null)
 			return false;
 
-		HeatLevel heat = BasinBlockEntity.getHeatLevelOf(basin.getLevel()
-				.getBlockState(basin.getBlockPos()
-						.below(1)));
+		HeatLevel heat = basin.getHeatLevel();
 		if (isBasinRecipe && !((BasinRecipe) recipe).getRequiredHeat()
 				.testBlazeBurner(heat))
 			return false;
@@ -88,7 +86,7 @@ public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
 
 		List<Ingredient> ingredients = new LinkedList<>(recipe.getIngredients());
 		List<FluidIngredient> fluidIngredients =
-				isBasinRecipe ? ((BasinRecipe) recipe).getFluidIngredients() : Collections.emptyList();
+			isBasinRecipe ? ((BasinRecipe) recipe).getFluidIngredients() : Collections.emptyList();
 
 		NonNullList<ItemStack> consumedItems = NonNullList.create();
 
@@ -145,8 +143,8 @@ public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
 					craftingRemainderStacks.set(i, consumedItems.get(i).copyWithCount(1));
 				CraftingInput remainderInput = CraftingInput.of(3, 3, craftingRemainderStacks);
 
-			if (recipe instanceof BasinRecipe basinRecipe) {
-				recipeOutputItems.addAll(basinRecipe.rollResults());
+				if (recipe instanceof BasinRecipe basinRecipe) {
+					recipeOutputItems.addAll(basinRecipe.rollResults(basin.getLevel().random));
 
 					for (FluidStack fluidStack : basinRecipe.getFluidResults())
 						if (!fluidStack.isEmpty())
@@ -181,7 +179,7 @@ public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
 
 	public static RecipeHolder<BasinRecipe> convertShapeless(RecipeHolder<?> recipe) {
 		BasinRecipe basinRecipe =
-			new ProcessingRecipeBuilder<>(BasinRecipe::new, recipe.id()).withItemIngredients(recipe.value().getIngredients())
+			new Builder<>(BasinRecipe::new, recipe.id()).withItemIngredients(recipe.value().getIngredients())
 				.withSingleItemOutput(recipe.value().getResultItem(Minecraft.getInstance().level.registryAccess()))
 				.build();
 		return new RecipeHolder<>(recipe.id(), basinRecipe);
@@ -197,7 +195,7 @@ public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
 
 	@Override
 	protected int getMaxInputCount() {
-		return 9;
+		return 64;
 	}
 
 	@Override
@@ -226,7 +224,7 @@ public class BasinRecipe extends ProcessingRecipe<RecipeInput> {
 	}
 
 	@Override
-	public boolean matches(RecipeInput input, @Nonnull Level worldIn) {
+	public boolean matches(RecipeInput input, @NotNull Level worldIn) {
 		return false;
 	}
 

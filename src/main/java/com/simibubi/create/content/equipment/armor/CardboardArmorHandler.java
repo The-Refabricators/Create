@@ -2,7 +2,6 @@ package com.simibubi.create.content.equipment.armor;
 
 import java.util.UUID;
 
-import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.advancement.AllAdvancements;
 
 import net.minecraft.server.level.ServerLevel;
@@ -30,11 +29,17 @@ public class CardboardArmorHandler {
 		if (!testForStealth(entity))
 			return;
 
-		float scale = entity instanceof LivingEntity le ? le.getScale() : 1.0F;
+		float scale;
+		if(entity instanceof LivingEntity le) {
+			scale = le.getScale();
+		} else {
+			scale = 1.0F;
+		}
+
 		event.setNewSize(EntityDimensions.fixed(0.6F * scale, 0.8F * scale).withEyeHeight(0.6F * scale));
 		event.setNewEyeHeight(0.6F * scale);
-
-		if (!entity.level().isClientSide() && entity instanceof Player p)
+		if (!entity.level()
+			.isClientSide() && entity instanceof Player p)
 			AllAdvancements.CARDBOARD_ARMOR.awardTo(p);
 	}
 
@@ -45,6 +50,7 @@ public class CardboardArmorHandler {
 				|| isCardboardArmor(player.getItemBySlot(EquipmentSlot.LEGS))
 				|| isCardboardArmor(player.getItemBySlot(EquipmentSlot.FEET))
 		)) {
+			//assuming player is putting on last piece or took off first piece of cardboard armor
 			if (!player.level().isClientSide()) {
 				Pose pose = player.getPose();
 				player.setPose(pose == Pose.CROUCHING ? Pose.STANDING : Pose.CROUCHING);
@@ -94,13 +100,13 @@ public class CardboardArmorHandler {
 			return false;
 		if (entity instanceof Player player && player.getAbilities().flying)
 			return false;
-		if (!AllItems.CARDBOARD_HELMET.isIn(entity.getItemBySlot(EquipmentSlot.HEAD)))
+		if (!isCardboardArmor(entity.getItemBySlot(EquipmentSlot.HEAD)))
 			return false;
-		if (!AllItems.CARDBOARD_CHESTPLATE.isIn(entity.getItemBySlot(EquipmentSlot.CHEST)))
+		if (!isCardboardArmor(entity.getItemBySlot(EquipmentSlot.CHEST)))
 			return false;
-		if (!AllItems.CARDBOARD_LEGGINGS.isIn(entity.getItemBySlot(EquipmentSlot.LEGS)))
+		if (!isCardboardArmor(entity.getItemBySlot(EquipmentSlot.LEGS)))
 			return false;
-		if (!AllItems.CARDBOARD_BOOTS.isIn(entity.getItemBySlot(EquipmentSlot.FEET)))
+		if (!isCardboardArmor(entity.getItemBySlot(EquipmentSlot.FEET)))
 			return false;
 		return true;
 	}

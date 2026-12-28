@@ -54,9 +54,9 @@ public class SpoutRenderer extends SafeBlockEntityRenderer<SpoutBlockEntity> {
 			else ms.translate(0, max - min, 0);
 
 			FluidRenderer.renderFluidBox(fluidStack.getFluid(), fluidStack.getAmount(),
-					min, min - yOffset, min,
-					max, min, max,
-					buffer, ms, light, false, true, fluidStack.getComponentsPatch());
+				min, min - yOffset, min,
+				max, min, max,
+				buffer, ms, light, false, true, fluidStack.getComponentsPatch());
 
 			ms.popPose();
 		}

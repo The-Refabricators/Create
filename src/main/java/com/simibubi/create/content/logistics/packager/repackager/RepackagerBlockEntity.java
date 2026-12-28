@@ -2,10 +2,9 @@ package com.simibubi.create.content.logistics.packager.repackager;
 
 import java.util.List;
 
-import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.crate.BottomlessItemHandler;
-import com.simibubi.create.content.logistics.packager.PackageDefragmenter;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerItemHandler;
 import com.simibubi.create.content.logistics.packager.PackagingRequest;
@@ -20,18 +19,21 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 
+import com.simibubi.create.compat.computercraft.events.RepackageEvent;
+import com.simibubi.create.compat.computercraft.events.PackageEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
+
 public class RepackagerBlockEntity extends PackagerBlockEntity {
 
-	public PackageDefragmenter defragmenter;
+	public PackageRepackageHelper repackageHelper;
 
 	public RepackagerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
 		super(typeIn, pos, state);
-		defragmenter = new PackageDefragmenter();
+		repackageHelper = new PackageRepackageHelper();
 	}
 
 	public boolean unwrapBox(ItemStack box, TransactionContext ctx) {
@@ -51,17 +53,18 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 			return false;
 
 		TransactionSuccessCallback.register(ctx, () -> {
+			computerBehaviour.prepareComputerEvent(new PackageEvent(box, "package_received"));
 			previouslyUnwrapped = box;
 			animationInward = true;
 			animationTicks = CYCLE;
 			notifyUpdate();
 		});
-
 		return true;
 	}
 
 	@Override
-	public void recheckIfLinksPresent() {}
+	public void recheckIfLinksPresent() {
+	}
 
 	@Override
 	public boolean redstoneModeActive() {
@@ -69,14 +72,16 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 	}
 
 	public void attemptToSend(List<PackagingRequest> queuedRequests) {
-		if (queuedRequests == null && (!heldBox.isEmpty() || animationTicks != 0))
+		if (!heldBox.isEmpty() || animationTicks != 0 || buttonCooldown > 0)
+			return;
+		if (!queuedExitingPackages.isEmpty())
 			return;
 
 		Storage<ItemVariant> targetInv = targetInventory.getInventory();
 		if (targetInv == null || targetInv instanceof PackagerItemHandler)
 			return;
 
-		attemptToDefrag(targetInv);
+		attemptToRepackage(targetInv);
 		if (heldBox.isEmpty())
 			return;
 
@@ -85,8 +90,8 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 			PackageItem.addAddress(heldBox, signBasedAddress);
 	}
 
-	protected void attemptToDefrag(Storage<ItemVariant> targetInv) {
-		defragmenter.clear();
+	protected void attemptToRepackage(Storage<ItemVariant> targetInv) {
+		repackageHelper.clear();
 		int completedOrderId = -1;
 
 		for (StorageView<ItemVariant> view : targetInv.nonEmptyViews()) {
@@ -94,11 +99,12 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 			if (!PackageItem.isPackage(resource))
 				continue;
 
-			if (!defragmenter.isFragmented(resource.toStack(1))) {
+			ItemStack extracted = resource.toStack(1);
+			if (!repackageHelper.isFragmented(extracted)) {
 				try (Transaction t = TransferUtil.openTransaction()) {
 					if (view.extract(resource, 1, t) == 1) {
 						t.commit();
-						heldBox = resource.toStack();
+						heldBox = extracted.copy();
 						animationInward = false;
 						animationTicks = CYCLE;
 						notifyUpdate();
@@ -107,8 +113,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 				return;
 			}
 
-			ItemStack stack = resource.toStack(TransferUtil.truncateLong(view.getAmount()));
-			completedOrderId = defragmenter.addPackageFragment(stack);
+			completedOrderId = repackageHelper.addPackageFragment(extracted);
 			if (completedOrderId != -1)
 				break;
 		}
@@ -116,47 +121,30 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 		if (completedOrderId == -1)
 			return;
 
-		List<ItemStack> boxesToExport = defragmenter.repack(completedOrderId);
+		List<BigItemStack> boxesToExport = repackageHelper.repack(completedOrderId, level.getRandom());
 
 		try (Transaction t = TransferUtil.openTransaction()) {
 			for (StorageView<ItemVariant> view : targetInv.nonEmptyViews()) {
 				ItemVariant resource = view.getResource();
 				if (!PackageItem.isPackage(resource))
 					continue;
-				if (PackageItem.getOrderId(resource) != completedOrderId)
+				if (PackageItem.getOrderId(resource.toStack(1)) != completedOrderId)
 					continue;
 				view.extract(resource, view.getAmount(), t);
 			}
-
-			if (boxesToExport.isEmpty()) {
-				t.commit();
-				return;
-			}
-
-			heldBox = boxesToExport.get(0)
-				.copy();
-			animationInward = false;
-			animationTicks = CYCLE;
-
-			for (int i = 1; i < boxesToExport.size(); i++) {
-				ItemStack stack = boxesToExport.get(i);
-				if (targetInv.insert(ItemVariant.of(stack), stack.getCount(), t) != stack.getCount()) {
-					return;
-				}
-			}
-
 			t.commit();
 		}
 
-		notifyUpdate();
-	}
+		if (boxesToExport.isEmpty())
+			return;
 
-	public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
-		event.registerBlockEntity(
-			net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-			AllBlockEntityTypes.REPACKAGER.get(),
-			(be, context) -> be.inventory
-		);
+		if (computerBehaviour.hasAttachedComputer()) {
+			for (BigItemStack box : boxesToExport) {
+				computerBehaviour.prepareComputerEvent(new RepackageEvent(box.stack, box.count));
+			}
+		}
+		queuedExitingPackages.addAll(boxesToExport);
+		notifyUpdate();
 	}
 
 }

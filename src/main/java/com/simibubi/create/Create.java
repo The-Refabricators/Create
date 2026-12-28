@@ -23,7 +23,7 @@ import com.simibubi.create.content.kinetics.mechanicalArm.AllArmInteractionPoint
 import com.simibubi.create.content.logistics.item.filter.attribute.AllItemAttributeTypes;
 import com.simibubi.create.content.logistics.packagePort.AllPackagePortTargetTypes;
 import com.simibubi.create.content.logistics.packager.AllUnpackingHandlers;
-import com.simibubi.create.content.logistics.packager.fabric.AllInventoryIdentifiers;
+import com.simibubi.create.content.logistics.packager.AllInventoryIdentifiers;
 import com.simibubi.create.content.logistics.packagerLink.GlobalLogisticsManager;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler;
 import com.simibubi.create.content.schematics.ServerSchematicLoader;
@@ -48,11 +48,13 @@ import com.simibubi.create.infrastructure.worldgen.AllPlacementModifiers;
 
 import net.createmod.catnip.lang.FontHelper;
 import net.createmod.catnip.lang.LangBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
+
 
 import net.fabricmc.api.ModInitializer;
 
@@ -99,7 +101,6 @@ public class Create implements ModInitializer {
 		LOGGER.info("{} {} initializing!", NAME, CreateBuildInfo.VERSION);
 
 		AllSoundEvents.prepare();
-		AllTags.init();
 		AllCreativeModeTabs.register();
 		AllArmorMaterials.register();
 		AllDisplaySources.register();
@@ -155,7 +156,6 @@ public class Create implements ModInitializer {
 		FabricStructureProcessing.init();
 		CreateRegistriesImpl.registerDatapackRegistries();
 		AllBiomeModifiers.bootstrap();
-		AllInventoryIdentifiers.registerDefaults();
 	}
 
 	public static void init() {
@@ -174,7 +174,8 @@ public class Create implements ModInitializer {
 		AllOpenPipeEffectHandlers.registerDefaults();
 		AllMountedDispenseItemBehaviors.registerDefaults();
 		AllUnpackingHandlers.registerDefaults();
-		AllFluids.registerFluidInteractions();
+		AllInventoryIdentifiers.registerDefaults();
+		// --
 	}
 
 	public static void onRegister() {

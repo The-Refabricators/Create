@@ -5,13 +5,13 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.minecraft.core.Registry;
+import com.simibubi.create.content.kinetics.deployer.ItemApplicationRecipeParams;
 
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.sandPaper.SandPaperPolishingRecipe;
 import com.simibubi.create.content.equipment.toolbox.ToolboxDyeingRecipe;
 import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
@@ -30,8 +30,8 @@ import com.simibubi.create.content.kinetics.press.PressingRecipe;
 import com.simibubi.create.content.kinetics.saw.CuttingRecipe;
 import com.simibubi.create.content.processing.basin.BasinRecipe;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder.ProcessingRecipeFactory;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeSerializer;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe.Serializer;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipeSerializer;
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 import com.simibubi.create.foundation.recipe.ItemCopyingRecipe;
@@ -106,11 +106,13 @@ public enum AllRecipeTypes implements IRecipeTypeInfo, StringRepresentable {
 		isProcessingRecipe = false;
 	}
 
-	AllRecipeTypes(ProcessingRecipeFactory<?> processingFactory) {
-		String name = Lang.asId(name());
-		id = Create.asResource(name);
-		serializerObject = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id, new ProcessingRecipeSerializer<>(processingFactory, this));
-		typeObject = Registry.register(BuiltInRegistries.RECIPE_TYPE, id, createType(id));
+	AllRecipeTypes(StandardProcessingRecipe.Factory<?> processingFactory) {
+		this(() -> new Serializer<>(processingFactory));
+		isProcessingRecipe = true;
+	}
+
+	AllRecipeTypes(ProcessingRecipe.Factory<ItemApplicationRecipeParams, ? extends ItemApplicationRecipe> itemApplicationFactory) {
+		this(() -> new ItemApplicationRecipe.Serializer<>(itemApplicationFactory));
 		isProcessingRecipe = true;
 	}
 
@@ -164,11 +166,4 @@ public enum AllRecipeTypes implements IRecipeTypeInfo, StringRepresentable {
 		};
 	}
 
-	public <T extends ProcessingRecipe<?>> MapCodec<T> processingCodec() {
-		if (!isProcessingRecipe)
-			throw new AssertionError("AllRecipeTypes#processingCodec called on " + name() + ", which is not a processing recipe");
-		if (this == DEPLOYING || this == ITEM_APPLICATION)
-			return ItemApplicationRecipe.codec(this);
-		return ProcessingRecipeSerializer.codec(this);
-	}
 }

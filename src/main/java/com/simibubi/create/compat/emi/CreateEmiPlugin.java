@@ -59,7 +59,7 @@ import com.simibubi.create.content.kinetics.press.MechanicalPressBlockEntity;
 import com.simibubi.create.content.logistics.filter.AttributeFilterScreen;
 import com.simibubi.create.content.logistics.filter.FilterScreen;
 import com.simibubi.create.content.processing.basin.BasinRecipe;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.content.redstone.link.controller.LinkedControllerScreen;
 import com.simibubi.create.content.trains.schedule.ScheduleScreen;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
@@ -210,18 +210,18 @@ public class CreateEmiPlugin implements EmiPlugin {
 
 		RecipeManager manager = registry.getRecipeManager();
 
-		List<MillingRecipe> millingRecipes = recipesOf(manager, AllRecipeTypes.MILLING.getType());
-		List<CrushingRecipe> crushingRecipes = recipesOf(manager, AllRecipeTypes.CRUSHING.getType());
+		List<RecipeHolder<MillingRecipe>> millingRecipes = recipeHoldersOf(manager, AllRecipeTypes.MILLING.getType());
+		List<RecipeHolder<CrushingRecipe>> crushingRecipes = recipeHoldersOf(manager, AllRecipeTypes.CRUSHING.getType());
 		List<RecipeHolder<SmokingRecipe>> smokingRecipes = manager.getAllRecipesFor(RecipeType.SMOKING);
 		List<RecipeHolder<BlastingRecipe>> blastingRecipes = manager.getAllRecipesFor(RecipeType.BLASTING);
-		for (CrushingRecipe recipe : crushingRecipes) {
+		for (RecipeHolder<CrushingRecipe> recipe : crushingRecipes) {
 			registry.addRecipe(new CrushingEmiRecipe(recipe));
 		}
 		outer:
-		for (MillingRecipe recipe : millingRecipes) {
-			registry.addRecipe(new MillingEmiRecipe(recipe));
-			for (CrushingRecipe crush : crushingRecipes) {
-				if (doInputsMatch(recipe, crush)) {
+		for (RecipeHolder<MillingRecipe> recipe : millingRecipes) {
+			registry.addRecipe(new MillingEmiRecipe(recipe.value()));
+			for (RecipeHolder<CrushingRecipe> crush : crushingRecipes) {
+				if (doInputsMatch(recipe.value(), crush.value())) {
 					continue outer;
 				}
 			}
@@ -257,7 +257,7 @@ public class CreateEmiPlugin implements EmiPlugin {
 			CraftingRecipe recipe = recipeHolder.value();
 			if (recipe instanceof ShapelessRecipe && !MechanicalPressBlockEntity.canCompress(recipe)
 					&& !AllRecipeTypes.shouldIgnoreInAutomation(recipeHolder) && recipe.getIngredients().size() > 1) {
-				registry.addRecipe(new ShapelessEmiRecipe(AUTOMATIC_SHAPELESS, BasinRecipe.convertShapeless(recipeHolder).value()));
+				registry.addRecipe(new ShapelessEmiRecipe(AUTOMATIC_SHAPELESS, BasinRecipe.convertShapeless(recipeHolder)));
 			}
 		}
 		for (MixingRecipe recipe : PotionMixingRecipes.ALL) {
@@ -276,12 +276,12 @@ public class CreateEmiPlugin implements EmiPlugin {
 			if (!(recipe instanceof MechanicalCraftingRecipe)
 					&& MechanicalPressBlockEntity.canCompress(recipe)
 					&& !AllRecipeTypes.shouldIgnoreInAutomation(recipeHolder)) {
-				registry.addRecipe(new AutomaticPackingEmiRecipe(BasinRecipe.convertShapeless(recipeHolder).value()));
+				registry.addRecipe(new AutomaticPackingEmiRecipe(BasinRecipe.convertShapeless(recipeHolder)));
 			}
 		}
 		addAll(registry, AllRecipeTypes.DEPLOYING, DeployingEmiRecipe::new);
-		addAll(registry, AllRecipeTypes.SANDPAPER_POLISHING, DeployingEmiRecipe::fromSandpaper);
-		addAll(registry, AllRecipeTypes.ITEM_APPLICATION, DeployingEmiRecipe::fromItemApplication);
+		addAllHolders(registry, AllRecipeTypes.SANDPAPER_POLISHING, DeployingEmiRecipe::fromSandpaper);
+		addAllHolders(registry, AllRecipeTypes.ITEM_APPLICATION, DeployingEmiRecipe::fromItemApplication);
 
 		for (ConversionRecipe recipe : MysteriousConversionEmiRecipe.RECIPES) {
 			registry.addRecipe(new MysteriousConversionEmiRecipe(recipe));
@@ -318,10 +318,17 @@ public class CreateEmiPlugin implements EmiPlugin {
 		}
 	}
 
-	@SuppressWarnings("unchecked")
-	private static <T extends Recipe<?>> List<T> recipesOf(RecipeManager manager, RecipeType<?> type) {
-		List<? extends RecipeHolder<?>> holders = manager.getAllRecipesFor((RecipeType) type);
-		return holders.stream().map(holder -> (T) holder.value()).toList();
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private <T extends Recipe<?>> void addAllHolders(EmiRegistry registry, AllRecipeTypes type, Function<RecipeHolder<T>, EmiRecipe> constructor) {
+		List<? extends RecipeHolder<?>> holders = registry.getRecipeManager().getAllRecipesFor((RecipeType) type.getType());
+		for (RecipeHolder<?> holder : holders) {
+			registry.addRecipe(constructor.apply((RecipeHolder<T>) holder));
+		}
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static <T extends Recipe<?>> List<RecipeHolder<T>> recipeHoldersOf(RecipeManager manager, RecipeType<?> type) {
+		return (List<RecipeHolder<T>>) (List<?>) manager.getAllRecipesFor((RecipeType) type);
 	}
 
 	/**
@@ -373,14 +380,14 @@ public class CreateEmiPlugin implements EmiPlugin {
 					if (potionHolder == null)
 						continue;
 					ResourceLocation pid = BuiltInRegistries.POTION.getKey(potionHolder.value());
-					consumer.accept(new SpoutEmiRecipe(new ProcessingRecipeBuilder<>(FillingRecipe::new,
+					consumer.accept(new SpoutEmiRecipe(new StandardProcessingRecipe.Builder<>(FillingRecipe::new,
 						ResourceLocation.fromNamespaceAndPath("emi", "create/potion_filling/" + pid.getNamespace() + "/" + pid.getPath()
 							+ "/from/" + iid.getNamespace() + "/" + iid.getPath()))
 								.withItemIngredients(bottle)
 								.withFluidIngredients(FluidIngredient.fromFluidStack(potion))
 								.withSingleItemOutput(is.copy())
 								.build()));
-					consumer.accept(new DrainEmiRecipe(new ProcessingRecipeBuilder<>(EmptyingRecipe::new,
+					consumer.accept(new DrainEmiRecipe(new StandardProcessingRecipe.Builder<>(EmptyingRecipe::new,
 						ResourceLocation.fromNamespaceAndPath("emi", "create/potion_draining/" + pid.getNamespace() + "/" + pid.getPath()
 							+ "/from/" + iid.getNamespace() + "/" + iid.getPath()))
 								.withItemIngredients(Ingredient.of(is))
@@ -410,7 +417,7 @@ public class CreateEmiPlugin implements EmiPlugin {
 							Ingredient bucket = Ingredient.of(is);
 							ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(is.getItem());
 							ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fs.getFluid());
-							consumer.accept(new SpoutEmiRecipe(new ProcessingRecipeBuilder<>(FillingRecipe::new,
+							consumer.accept(new SpoutEmiRecipe(new StandardProcessingRecipe.Builder<>(FillingRecipe::new,
 							ResourceLocation.fromNamespaceAndPath("emi", "create/filling/" + itemId.getNamespace() + "/" + itemId.getPath()
 									+ "/with/" + fluidId.getNamespace() + "/" + fluidId.getPath()))
 								.withItemIngredients(bucket)
@@ -429,7 +436,7 @@ public class CreateEmiPlugin implements EmiPlugin {
 					if (!extracted.isEmpty() && !result.isEmpty()) {
 						ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(is.getItem());
 						ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(extracted.getFluid());
-						consumer.accept(new DrainEmiRecipe(new ProcessingRecipeBuilder<>(EmptyingRecipe::new,
+						consumer.accept(new DrainEmiRecipe(new StandardProcessingRecipe.Builder<>(EmptyingRecipe::new,
 							ResourceLocation.fromNamespaceAndPath("emi", "create/draining/" + itemId.getNamespace() + "/" + itemId.getPath()
 								+ "/from/" + fluidId.getNamespace() + "/" + fluidId.getPath()))
 							.withItemIngredients(Ingredient.of(is))

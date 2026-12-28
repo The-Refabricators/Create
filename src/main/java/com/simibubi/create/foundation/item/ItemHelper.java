@@ -5,16 +5,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import javax.annotation.Nullable;
-
-import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
-
-import com.simibubi.create.infrastructure.fabric.transfer.item.SlottedStackStorage;
-
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import org.jetbrains.annotations.Nullable;
 
 import org.apache.commons.lang3.mutable.MutableInt;
 
@@ -24,7 +15,6 @@ import com.simibubi.create.foundation.block.IBE;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
@@ -43,7 +33,6 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
-import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
 import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
 import com.simibubi.create.infrastructure.fabric.transfer.item.SlottedStackStorage;
 
@@ -71,8 +60,8 @@ public class ItemHelper {
 		ItemStack result = out.copy();
 		result.setCount(in.getCount() * out.getCount());
 
-		while (result.getCount() > result.getOrDefault(DataComponents.MAX_STACK_SIZE, 64)) {
-			stacks.add(result.split(result.getOrDefault(DataComponents.MAX_STACK_SIZE, 64)));
+		while (result.getCount() > result.getMaxStackSize()) {
+			stacks.add(result.split(result.getMaxStackSize()));
 		}
 
 		stacks.add(result);
@@ -83,7 +72,7 @@ public class ItemHelper {
 		for (ItemStack s : stacks) {
 			if (!ItemStack.isSameItemSameComponents(stack, s))
 				continue;
-			int transferred = Math.min(s.getOrDefault(DataComponents.MAX_STACK_SIZE, 64) - s.getCount(), stack.getCount());
+			int transferred = Math.min(s.getMaxStackSize() - s.getCount(), stack.getCount());
 			s.grow(transferred);
 			stack.shrink(transferred);
 		}
@@ -122,7 +111,7 @@ public class ItemHelper {
 				}
 				totalSlots++;
 				if (!view.isResourceBlank()) {
-					f += (float) view.getAmount() / (float) Math.min(slotLimit, view.getResource().getItem().getDefaultMaxStackSize());
+					f += (float) view.getAmount() / (float) Math.min(slotLimit, view.getResource().toStack().getMaxStackSize());
 					++i;
 				}
 			}
@@ -208,7 +197,7 @@ public class ItemHelper {
 			try (Transaction t = TransferUtil.openTransaction()) {
 				for (StorageView<ItemVariant> view : inv.nonEmptyViews()) {
 					ItemVariant contained = view.getResource();
-					int maxStackSize = contained.getItem().getDefaultMaxStackSize();
+					int maxStackSize = contained.toStack().getMaxStackSize();
 					// amount stored, amount needed, or max size, whichever is lowest.
 					int amountToExtractFromThisSlot = Math.min(truncateLong(view.getAmount()), Math.min(amount - extracted, maxStackSize));
 					if (!test.test(contained.toStack(amountToExtractFromThisSlot)))
@@ -310,7 +299,7 @@ public class ItemHelper {
 	}
 
 	public static boolean canItemStackAmountsStack(ItemStack a, ItemStack b) {
-		return ItemStack.isSameItemSameComponents(a, b) && a.getCount() + b.getCount() <= a.getOrDefault(DataComponents.MAX_STACK_SIZE, 64);
+		return ItemStack.isSameItemSameComponents(a, b) && a.getCount() + b.getCount() <= a.getMaxStackSize();
 	}
 
 	public static int truncateLong(long l) {
@@ -329,7 +318,7 @@ public class ItemHelper {
 		if (entityIn instanceof PackageEntity packageEntity) {
 			return packageEntity.getBox();
 		}
-		return entityIn instanceof ItemEntity ? ((ItemEntity) entityIn).getItem() : ItemStack.EMPTY;
+		return entityIn instanceof ItemEntity itemEntity ? itemEntity.getItem() : ItemStack.EMPTY;
 	}
 
 	public static void fillItemStackHandler(ItemContainerContents contents, ItemStackHandler inv) {
@@ -362,6 +351,10 @@ public class ItemHelper {
 	public static void copyContents(SlottedStackStorage from, SlottedStackStorage to) {
 		if (from.getSlotCount() != to.getSlotCount()) {
 			throw new IllegalArgumentException("Slot count mismatch");
+		}
+
+		for (int slot = to.getSlotCount() - 1; slot >= 0; slot--) {
+			to.setStackInSlot(slot, ItemStack.EMPTY);
 		}
 
 		for (int i = 0; i < from.getSlotCount(); i++) {

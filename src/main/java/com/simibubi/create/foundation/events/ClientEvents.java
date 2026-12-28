@@ -266,7 +266,7 @@ public class ClientEvents {
 	public static void onRenderWorld(WorldRenderContext event) {
 		if (event.matrixStack() == null)
 			return;
-		TurntableHandler.gameRenderFrame();
+		TurntableHandler.gameRenderFrame(event.tickCounter());
 		PoseStack ms = event.matrixStack();
 		ms.pushPose();
 		SuperRenderTypeBuffer buffer = DefaultSuperRenderTypeBuffer.getInstance();

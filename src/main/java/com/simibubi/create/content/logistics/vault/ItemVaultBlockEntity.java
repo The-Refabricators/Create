@@ -1,16 +1,12 @@
 package com.simibubi.create.content.logistics.vault;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
-import com.simibubi.create.content.logistics.packager.fabric.InventoryIdentifier;
-import com.simibubi.create.content.logistics.packager.fabric.InventoryIdentifier.MultiBlock;
-import com.simibubi.create.foundation.ICapabilityProvider;
+import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -19,27 +15,31 @@ import com.simibubi.create.infrastructure.config.AllConfigs;
 
 import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
 
+import io.github.fabricators_of_create.porting_lib.block.NeighborChangeListeningBlock;
 import net.createmod.catnip.nbt.NBTHelper;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SidedStorageBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
-
-public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, SidedStorageBlockEntity {
+public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, SidedStorageBlockEntity, Clearable {
 	protected Storage<ItemVariant> itemCapability;
 	protected InventoryIdentifier invId;
 
@@ -49,7 +49,6 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 	protected boolean updateConnectivity;
 	protected int radius;
 	protected int length;
-	protected Axis axis;
 
 	protected boolean recalculateComparatorsNextTick = false;
 
@@ -68,11 +67,6 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 		itemCapability = null;
 		radius = 1;
 		length = 1;
-	}
-
-	public InventoryIdentifier getInvId() {
-		this.initCapability();
-		return this.invId;
 	}
 
 	@Override
@@ -97,11 +91,86 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 		level.blockEntityChanged(controllerBE.worldPosition);
 
 		BlockPos pos = controllerBE.getBlockPos();
-		for (int y = 0; y < controllerBE.radius; y++) {
-			for (int z = 0; z < (controllerBE.axis == Axis.X ? controllerBE.radius : controllerBE.length); z++) {
-				for (int x = 0; x < (controllerBE.axis == Axis.Z ? controllerBE.radius : controllerBE.length); x++) {
-					level.updateNeighbourForOutputSignal(pos.offset(x, y, z), getBlockState().getBlock());
+
+		int radius = controllerBE.radius;
+		int length = controllerBE.length;
+
+		Axis axis = controllerBE.getMainConnectionAxis();
+
+		int zMax = (axis == Axis.X ? radius : length);
+		int xMax = (axis == Axis.Z ? radius : length);
+
+		// Mutable position we'll use for the blocks we poke updates at.
+		MutableBlockPos updatePos = new MutableBlockPos();
+		// Mutable position we'll set to be the vault block next to the update position.
+		MutableBlockPos provokingPos = new MutableBlockPos();
+
+		for (int y = 0; y < radius; y++) {
+			for (int z = 0; z < zMax; z++) {
+				for (int x = 0; x < xMax; x++) {
+					// Emulate the effect of this line, but only for blocks along the surface of the vault:
+					// level.updateNeighbourForOutputSignal(pos.offset(x, y, z), getBlockState().getBlock());
+					// That method pokes all 6 directions in order. We want to preserve the update order
+					// but skip the wasted work of checking other blocks that are part of this vault.
+
+					var sectionX = SectionPos.blockToSectionCoord(pos.getX() + x);
+					var sectionZ = SectionPos.blockToSectionCoord(pos.getZ() + z);
+					if (!level.hasChunk(sectionX, sectionZ)) {
+						continue;
+					}
+					provokingPos.setWithOffset(pos, x, y, z);
+
+					// Technically all this work is wasted for the inner blocks of a long 3x3 vault, but
+					// this is fast enough and relatively simple.
+					Block provokingBlock = level.getBlockState(provokingPos).getBlock();
+
+					// The 6 calls below should match the order of Direction.values().
+					if (y == 0) {
+						updateComaratorsInner(level, provokingBlock, provokingPos, updatePos, Direction.DOWN);
+					}
+					if (y == radius - 1) {
+						updateComaratorsInner(level, provokingBlock, provokingPos, updatePos, Direction.UP);
+					}
+					if (z == 0) {
+						updateComaratorsInner(level, provokingBlock, provokingPos, updatePos, Direction.NORTH);
+					}
+					if (z == zMax - 1) {
+						updateComaratorsInner(level, provokingBlock, provokingPos, updatePos, Direction.SOUTH);
+					}
+					if (x == 0) {
+						updateComaratorsInner(level, provokingBlock, provokingPos, updatePos, Direction.WEST);
+					}
+					if (x == xMax - 1) {
+						updateComaratorsInner(level, provokingBlock, provokingPos, updatePos, Direction.EAST);
+					}
 				}
+			}
+		}
+	}
+
+	/**
+	 * See {@link Level#updateNeighbourForOutputSignal(BlockPos, Block)}.
+	 */
+	private static void updateComaratorsInner(Level level, Block provokingBlock, BlockPos provokingPos, MutableBlockPos updatePos, Direction direction) {
+		updatePos.setWithOffset(provokingPos, direction);
+
+		var sectionX = SectionPos.blockToSectionCoord(updatePos.getX());
+		var sectionZ = SectionPos.blockToSectionCoord(updatePos.getZ());
+		if (!level.hasChunk(sectionX, sectionZ)) {
+			return;
+		}
+
+		BlockState blockstate = level.getBlockState(updatePos);
+		if (blockstate.getBlock() instanceof NeighborChangeListeningBlock listeningBlock) {
+			listeningBlock.onNeighborChange(blockstate, level, updatePos, provokingPos);
+		}
+		if (blockstate.is(Blocks.COMPARATOR)) {
+			level.neighborChanged(blockstate, updatePos, provokingBlock, provokingPos, false);
+		} else if (blockstate.isRedstoneConductor(level, updatePos)) {
+			updatePos.move(direction);
+			blockstate = level.getBlockState(updatePos);
+			if (blockstate.is(Blocks.COMPARATOR)) {
+				level.neighborChanged(blockstate, updatePos, provokingBlock, provokingPos, false);
 			}
 		}
 	}
@@ -162,7 +231,7 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 		BlockState state = getBlockState();
 		if (ItemVaultBlock.isVault(state)) {
 			state = state.setValue(ItemVaultBlock.LARGE, false);
-			getLevel().setBlock(worldPosition, state, 22);
+			getLevel().setBlock(worldPosition, state, Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE);
 		}
 
 		itemCapability = null;
@@ -243,8 +312,19 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 		}
 	}
 
+	@Override
+	public void clearContent() {
+		inventory.setSize(inventory.getSlotCount());
+	}
+
 	public ItemStackHandler getInventoryOfBlock() {
 		return inventory;
+	}
+
+	public InventoryIdentifier getInvId() {
+		// ensure capability is up to date first, which sets the ID
+		this.initCapability();
+		return this.invId;
 	}
 
 	public void applyInventoryToBlock(ItemStackHandler handler) {
@@ -274,13 +354,11 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 
 		boolean alongZ = ItemVaultBlock.getVaultBlockAxis(getBlockState()) == Axis.Z;
 		ItemStackHandler[] invs = new ItemStackHandler[length * radius * radius];
-		Set<BlockPos> vaultPositions = new HashSet<>();
 		for (int yOffset = 0; yOffset < length; yOffset++) {
 			for (int xOffset = 0; xOffset < radius; xOffset++) {
 				for (int zOffset = 0; zOffset < radius; zOffset++) {
 					BlockPos vaultPos = alongZ ? worldPosition.offset(xOffset, zOffset, yOffset)
 						: worldPosition.offset(yOffset, xOffset, zOffset);
-					vaultPositions.add(vaultPos);
 					ItemVaultBlockEntity vaultAt =
 						ConnectivityHandler.partAt(AllBlockEntityTypes.ITEM_VAULT.get(), level, vaultPos);
 					invs[yOffset * radius * radius + xOffset * radius + zOffset] =
@@ -292,7 +370,13 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 		Storage<ItemVariant> combinedInvWrapper = new CombinedStorage<>(List.of(invs));
 		combinedInvWrapper = new VersionedInventoryWrapper(combinedInvWrapper);
 		itemCapability = combinedInvWrapper;
-		this.invId = new MultiBlock(vaultPositions);
+
+		// build an identifier encompassing all component vaults
+		BlockPos farCorner = alongZ
+			? worldPosition.offset(radius, radius, length)
+			: worldPosition.offset(length, radius, radius);
+		BoundingBox bounds = BoundingBox.fromCorners(this.worldPosition, farCorner);
+		this.invId = new InventoryIdentifier.Bounds(bounds);
 	}
 
 	public static int getMaxLength(int radius) {
@@ -311,7 +395,7 @@ public class ItemVaultBlockEntity extends SmartBlockEntity implements IMultiBloc
 	public void notifyMultiUpdated() {
 		BlockState state = this.getBlockState();
 		if (ItemVaultBlock.isVault(state)) { // safety
-			level.setBlock(getBlockPos(), state.setValue(ItemVaultBlock.LARGE, radius > 2), 6);
+			level.setBlock(getBlockPos(), state.setValue(ItemVaultBlock.LARGE, radius > 2), Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE);
 		}
 		itemCapability = null;
 		setChanged();

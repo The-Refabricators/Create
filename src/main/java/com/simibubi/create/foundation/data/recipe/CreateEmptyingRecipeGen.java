@@ -1,0 +1,50 @@
+package com.simibubi.create.foundation.data.recipe;
+
+import java.util.concurrent.CompletableFuture;
+
+import com.simibubi.create.AllFluids;
+import com.simibubi.create.AllItems;
+import com.simibubi.create.Create;
+import com.simibubi.create.api.data.recipe.EmptyingRecipeGen;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.PackOutput;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
+
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+
+/**
+ * Create's own Data Generation for Emptying recipes
+ * @see EmptyingRecipeGen
+ */
+@SuppressWarnings("unused")
+public final class CreateEmptyingRecipeGen extends EmptyingRecipeGen {
+
+	/*
+	 * potion/water bottles are handled internally
+	 */
+
+	GeneratedRecipe
+
+	HONEY_BOTTLE = create("honey_bottle", b -> b.require(Items.HONEY_BOTTLE)
+		.output(AllFluids.HONEY.get(), AllFluids.HONEY_BOTTLE_AMOUNT)
+		.output(Items.GLASS_BOTTLE)),
+
+	BUILDERS_TEA = create("builders_tea", b -> b.require(AllItems.BUILDERS_TEA.get())
+		.output(AllFluids.TEA.get(), FluidConstants.BOTTLE)
+		.output(Items.GLASS_BOTTLE)),
+
+	AM_LAVA = create(Mods.AM.recipeId("lava_bottle"), b -> b.require(Mods.AM, "lava_bottle")
+		.output(Items.GLASS_BOTTLE)
+		.output(Fluids.LAVA, FluidConstants.BOTTLE)
+		.whenModLoaded(Mods.AM.getId()))
+
+	// Milk bottle emptying recipes require a fluid under the milk namespace; added dynamically when present.
+	// See AllFluids / mod integrations.
+	;
+
+	public CreateEmptyingRecipeGen(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries, Create.ID);
+	}
+}

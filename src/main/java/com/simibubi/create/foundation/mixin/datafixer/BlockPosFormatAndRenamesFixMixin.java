@@ -24,7 +24,7 @@ public abstract class BlockPosFormatAndRenamesFixMixin extends DataFix {
 	private static final Method CREATE_ENTITY_FIXER = create$findEntityFixerMethod();
 	private static boolean create$warnedMissingEntityFixer;
 
-	public BlockPosFormatAndRenamesFixMixin(Schema outputSchema, boolean changesType) {
+	private BlockPosFormatAndRenamesFixMixin(Schema outputSchema, boolean changesType) {
 		super(outputSchema, changesType);
 	}
 

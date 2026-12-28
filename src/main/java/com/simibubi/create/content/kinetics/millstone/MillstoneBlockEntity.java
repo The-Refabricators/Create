@@ -34,6 +34,7 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -41,8 +42,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
-import io.github.fabricators_of_create.porting_lib.transfer.ViewOnlyWrappedStorageView;
 import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
+import io.github.fabricators_of_create.porting_lib.transfer.ViewOnlyWrappedStorageView;
 import io.github.fabricators_of_create.porting_lib.transfer.item.ItemStackHandlerContainer;
 import io.github.fabricators_of_create.porting_lib.transfer.item.ItemStackHandlerSlot;
 import io.github.fabricators_of_create.porting_lib.transfer.item.RecipeWrapper;
@@ -50,8 +51,7 @@ import io.github.fabricators_of_create.porting_lib.transfer.item.RecipeWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class MillstoneBlockEntity extends KineticBlockEntity implements SidedStorageBlockEntity {
-
+public class MillstoneBlockEntity extends KineticBlockEntity implements SidedStorageBlockEntity, Clearable {
 	public ItemStackHandlerContainer inputInv;
 	public ItemStackHandler outputInv;
 	public MillstoneInventoryHandler capability;
@@ -138,6 +138,11 @@ public class MillstoneBlockEntity extends KineticBlockEntity implements SidedSto
 	}
 
 	@Override
+	public void clearContent() {
+		inputInv.setSize(inputInv.getSlotCount());
+	}
+
+	@Override
 	public void destroy() {
 		super.destroy();
 		ItemHelper.dropContents(level, worldPosition, inputInv);
@@ -149,15 +154,21 @@ public class MillstoneBlockEntity extends KineticBlockEntity implements SidedSto
 
 		if (lastRecipe == null || !lastRecipe.matches(inventoryIn, level)) {
 			Optional<RecipeHolder<MillingRecipe>> recipe = AllRecipeTypes.MILLING.find(inventoryIn, level);
-			if (!recipe.isPresent())
+			if (recipe.isEmpty())
 				return;
 			lastRecipe = recipe.get().value();
 		}
 
+		ItemStack stackInSlot = inputInv.getStackInSlot(0);
+		ItemStack craftingRemainingItem = stackInSlot.getRecipeRemainder();
 		try (Transaction t = TransferUtil.openTransaction()) {
 			ItemStackHandlerSlot slot = inputInv.getSlot(0);
 			slot.extract(slot.getResource(), 1, t);
-			lastRecipe.rollResults().forEach(stack -> outputInv.insert(ItemVariant.of(stack), stack.getCount(), t));
+			lastRecipe.rollResults(level.random)
+				.forEach(stack -> outputInv.insert(ItemVariant.of(stack), stack.getCount(), t));
+			if (!craftingRemainingItem.isEmpty()) {
+				outputInv.insert(ItemVariant.of(craftingRemainingItem), craftingRemainingItem.getCount(), t);
+			}
 			t.commit();
 		}
 		award(AllAdvancements.MILLSTONE);
@@ -267,5 +278,4 @@ public class MillstoneBlockEntity extends KineticBlockEntity implements SidedSto
 			}
 		}
 	}
-
 }

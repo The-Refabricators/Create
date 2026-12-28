@@ -11,6 +11,7 @@ import net.createmod.catnip.net.base.ClientboundPacketPayload;
 
 import io.netty.buffer.ByteBuf;
 import net.createmod.catnip.math.VecHelper;
+import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -28,6 +29,10 @@ public record ContraptionSeatMappingPacket(int entityId, Map<UUID, Integer> mapp
 			ByteBufCodecs.INT, ContraptionSeatMappingPacket::dismountedId,
 	        ContraptionSeatMappingPacket::new
 	);
+
+	public ContraptionSeatMappingPacket {
+		mapping = Map.copyOf(mapping);
+	}
 
 	public ContraptionSeatMappingPacket(int entityID, Map<UUID, Integer> mapping) {
 		this(entityID, mapping, -1);
@@ -47,8 +52,7 @@ public record ContraptionSeatMappingPacket(int entityId, Map<UUID, Integer> mapp
 						.put("ContraptionDismountLocation", VecHelper.writeNBT(transformedVector));
 		}
 
-		contraptionEntity.getContraption()
-				.setSeatMapping(mapping);
+		contraptionEntity.getContraption().setSeatMapping(mapping);
 	}
 
 	@Override

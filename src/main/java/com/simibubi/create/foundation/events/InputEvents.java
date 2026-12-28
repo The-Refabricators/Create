@@ -1,5 +1,6 @@
 package com.simibubi.create.foundation.events;
 
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.contraptions.ContraptionHandlerClient;
 import com.simibubi.create.content.contraptions.elevator.ElevatorControlsHandler;
@@ -28,6 +29,10 @@ import io.github.fabricators_of_create.porting_lib.event.client.InteractEvents;
 import io.github.fabricators_of_create.porting_lib.event.client.KeyInputCallback;
 import io.github.fabricators_of_create.porting_lib.event.client.MouseInputEvents;
 import io.github.fabricators_of_create.porting_lib.event.client.MouseInputEvents.Action;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import com.simibubi.create.AllTags.AllItemTags;
 
 public class InputEvents {
 
@@ -92,6 +97,14 @@ public class InputEvents {
 
 		if (ChainConveyorInteractionHandler.onUse() || PackagePortTargetSelectionHandler.onUse()) {
 			return InteractionResult.SUCCESS;
+		}
+
+		if (mc.player != null) {
+			ItemStack itemInHand = mc.player.getItemInHand(hand);
+			if (itemInHand.is(AllItemTags.TOOLS_WRENCH.tag))
+				return cancel ? InteractionResult.SUCCESS : InteractionResult.PASS;
+			if (itemInHand.is(Items.CHAIN) || AllBlocks.PACKAGE_FROGPORT.isIn(itemInHand))
+				return cancel ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 
 		if (ChainPackageInteractionHandler.onUse()) {

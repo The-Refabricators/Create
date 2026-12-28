@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import com.simibubi.create.infrastructure.fabric.util.FluidUnit;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.google.common.collect.ImmutableList;
@@ -60,6 +61,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -83,7 +85,7 @@ import com.simibubi.create.infrastructure.fabric.transfer.fluid.FluidStack;
 
 import io.github.fabricators_of_create.porting_lib.util.StorageProvider;
 
-public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, SidedStorageBlockEntity {
+public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Clearable, SidedStorageBlockEntity {
 
 	private boolean needsUpdate; // fabric: need to delay to avoid doing stuff mid-transaction, causing a crash
 	private boolean areFluidsMoving;
@@ -132,6 +134,8 @@ public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 
 	record Data(List<ItemStack> spoutputBuffer, List<com.simibubi.create.infrastructure.fabric.transfer.fluid.FluidStack> spoutputFluidBuffer) {
 	}
+
+	private @Nullable HeatLevel cachedHeatLevel;
 
 	public BasinBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -245,6 +249,15 @@ public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 		compound.put("VisualizedFluids", NBTHelper.writeCompoundList(visualizedOutputFluids, ia -> (CompoundTag) ia.getValue().saveOptional(registries)));
 		visualizedOutputItems.clear();
 		visualizedOutputFluids.clear();
+	}
+
+	@Override
+	public void clearContent() {
+		spoutputBuffer.clear();
+		for (SmartInventory inventory : invs)
+			for (int slot = 0; slot < inventory.getSlotCount(); slot++)
+				inventory.setStackInSlot(slot, ItemStack.EMPTY);
+		filtering.setFilter(ItemStack.EMPTY);
 	}
 
 	@Override
@@ -375,6 +388,8 @@ public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 
 	@Override
 	public void tick() {
+		cachedHeatLevel = null;
+
 		super.tick();
 		if (needsUpdate) {
 			needsUpdate = false;
@@ -828,6 +843,16 @@ public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 			tooltip.remove(0);
 
 		return true;
+	}
+
+	@NotNull HeatLevel getHeatLevel() {
+		if (cachedHeatLevel == null) {
+			if (level == null)
+				return HeatLevel.NONE;
+
+			cachedHeatLevel = getHeatLevelOf(level.getBlockState(getBlockPos().below(1)));
+		}
+		return cachedHeatLevel;
 	}
 
 	@Nullable

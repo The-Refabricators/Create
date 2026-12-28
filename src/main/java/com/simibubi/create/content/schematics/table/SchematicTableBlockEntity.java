@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.foundation.utility.IInteractionChecker;
+import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
 import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -23,11 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-import com.simibubi.create.infrastructure.fabric.transfer.item.ItemStackHandler;
-
-
-public class SchematicTableBlockEntity extends SmartBlockEntity implements MenuProvider, IInteractionChecker, ExtendedScreenHandlerFactory<RegistryFriendlyByteBuf> {
-
+public class SchematicTableBlockEntity extends SmartBlockEntity implements MenuProvider, IInteractionChecker, Clearable, ExtendedScreenHandlerFactory<RegistryFriendlyByteBuf> {
 	public SchematicTableInventory inventory;
 	public boolean isUploading;
 	public String uploadingSchematic;
@@ -82,6 +80,12 @@ public class SchematicTableBlockEntity extends SmartBlockEntity implements MenuP
 	}
 
 	@Override
+	public void clearContent() {
+		for (int i = 0; i < inventory.getSlotCount(); i++)
+			inventory.setStackInSlot(i, ItemStack.EMPTY);
+	}
+
+	@Override
 	public void tick() {
 		// Update Client block entity
 		if (sendUpdate) {
@@ -133,5 +137,4 @@ public class SchematicTableBlockEntity extends SmartBlockEntity implements MenuP
 
 	@Override
 	public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
-
 }

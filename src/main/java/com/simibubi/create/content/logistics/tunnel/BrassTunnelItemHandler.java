@@ -2,8 +2,8 @@ package com.simibubi.create.content.logistics.tunnel;
 
 import com.simibubi.create.foundation.item.ItemHelper;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
+
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -70,4 +70,5 @@ public class BrassTunnelItemHandler implements SingleSlotStorage<ItemVariant> {
 			return ItemStack.EMPTY;
 		return stack;
 	}
+
 }

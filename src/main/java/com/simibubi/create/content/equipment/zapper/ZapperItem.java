@@ -7,6 +7,7 @@ import javax.annotation.Nonnull;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.AllDataComponents;
@@ -78,7 +79,7 @@ public abstract class ZapperItem extends Item implements CustomArmPoseItem, Enti
 		return newStack.getItem() instanceof ZapperItem;
 	}
 
-	@Nonnull
+	@NotNull
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		// Shift -> open GUI

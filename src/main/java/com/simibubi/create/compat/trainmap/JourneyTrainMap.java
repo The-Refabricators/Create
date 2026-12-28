@@ -75,17 +75,17 @@ public class JourneyTrainMap {
 
 		float mouseX = mX - screen.width / 2.0f;
 		float mouseY = mY - screen.height / 2.0f;
-		mouseX /= scale;
-		mouseY /= scale;
-		mouseX += x;
-		mouseY += z;
+		mouseX /= (float) scale;
+		mouseY /= (float) scale;
+		mouseX += (float) x;
+		mouseY += (float) z;
 
 		Rect2i bounds =
 			new Rect2i(Mth.floor(-screen.width / 2.0f / scale + x), Mth.floor(-screen.height / 2.0f / scale + z),
 				Mth.floor(screen.width / scale), Mth.floor(screen.height / scale));
 
 		List<FormattedText> tooltip =
-			TrainMapManager.renderAndPick(graphics, Mth.floor(mouseX), Mth.floor(mouseY), pt, false, bounds);
+			TrainMapManager.renderAndPick(graphics, Mth.floor(mouseX), Mth.floor(mouseY), false, bounds);
 
 		pose.popPose();
 
