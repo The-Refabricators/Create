@@ -154,7 +154,7 @@ Bundled or depended-on components:
   team — the Fabric platform work this port builds on.
 - [Ponder](https://github.com/Creators-of-Create/Ponder) and
   [Flywheel](https://github.com/Creators-of-Create/Flywheel) by the CreateMod team.
-- [Industrial Foregoing Refabricated](https://github.com/The-Refabricators/industrial-foregoing-refabricated)
+- [Industrial Foregoing Refabricated](https://github.com/The-Refabricators/Industrial-Foregoing)
   by The Refabricators — sibling port and layout reference for this repository.
 
 Refabricated is an unofficial port and is not affiliated with or endorsed by the Create maintainers.
