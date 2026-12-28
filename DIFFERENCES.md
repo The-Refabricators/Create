@@ -6,19 +6,21 @@ case.
 
 ## Platform and packaging
 
-- **Loader and API:** NeoForge is replaced by Fabric Loader 0.16.10+ and Fabric API 0.115.1+ on
+- **Loader and API:** NeoForge is replaced by Fabric Loader 0.16.10+ and Fabric API 0.116.1+ on
   Minecraft 1.21.1 and Java 21. Create's mod id, block/item/fluid/entity ids, recipes, advancements,
   config names and translation keys stay unchanged.
 - **Bundled libraries:** Porting Lib 3.1.0-beta.54 modules (with Porting Lib Transfer on
   `3.1.0-beta.65+1.21.1`), Ponder 1.0.56, Flywheel 1.0.1-11, Registrate 1.3.77, Forge Config API Port
   21.1.3, Night Config 3.6.3 and jsr305 are Jar-in-Jar inside the distributable mod jar. Fabric API
   is the only external mod dependency.
-- **Mappings and remapping:** Official Mojang mappings with Parchment `2024.11.17`. Loom 1.10.x
-  cannot automatically remap 1.21.1 classes that inherit both `Container.getItem` and
-  `RecipeInput.getItem` (and `isEmpty`) because official-to-intermediary maps them to conflicting
-  names. `remapJar` is configured with an empty remap classpath and finalizes with
-  `scripts/build_distributable_jar.sh`, which re-remaps using tiny-remapper `--ignoreConflicts` and
-  merges the classes into the jar. `./gradlew build` and `./gradlew remapJar` hide this workaround.
+- **Mappings and packaging:** Official Mojang mappings with Parchment `2024.11.17` and Loom's
+  mixin-aware remapper. `LegacyRecipeWrapper` implements only `Container` (the unused `RecipeInput`
+  side was removed) so the 1.21.1 `Container`/`RecipeInput` `getItem`/`isEmpty` mapping conflict does
+  not affect the remapped jar. After `remapJar`, a Gradle step adjusts bundled dependency metadata:
+  Flywheel's nested jar is exposed in all environments because Create's common code references its
+  API classes on dedicated servers, and Porting Lib's unused nested GameTest module is stripped
+  because its self-test structure is not loadable by Fabric GameTest API. `./gradlew build` and
+  `./gradlew remapJar` apply these adjustments automatically.
 - **Mod metadata:** The project is named **Create Refabricated** and publishes
   `create-fabric-1.21.1-6.0.0.0+mc1.21.1.jar`. The mod id remains `create`, the package remains
   `com.simibubi.create`, and the Fabric mod version stays `6.0.0.0+mc1.21.1` so existing `create`
@@ -91,5 +93,7 @@ case.
 - Legacy 1.20.1 saves are not migrated by NeoForge data fixers; fresh Fabric worlds are supported,
   while legacy structure/schematic NBT used by the port's templates is read through compatibility
   parsing.
-- The client was smoke-tested through startup, Ponder registration and resource reload; full manual
-  gameplay parity testing across every optional mod combination is outside automated CI.
+- The production jar is covered by a clean dedicated-server E2E run (`scripts/run_e2e.sh`) executing
+  all 67 Create GameTests, and the production client jar has been smoke-tested headlessly through
+  startup, Ponder scene/tag registration, resource reload and shader loading. Full manual gameplay
+  parity testing across every optional mod combination is outside automated CI.

@@ -10,6 +10,9 @@
 - Ported milk as a built-in virtual fluid with bucket storage, restored potion fluid components and runtime brewing recipes, and fixed fluid droplet/millibucket conversion in threshold switches, spouts and open pipes
 - Fixed sequenced assembly first-step ingredients, deployer enchantment modifiers, legacy 1.20.1 fluid/item NBT parsing, and open-ended pipe placement and effects
 - Restored Ponder plugin registration and scene/tag/shared-text loading on the Fabric client
-- Added the automatic tiny-remapper distributable jar step for Loom's 1.21.1 `Container`/`RecipeInput` mapping conflict
+- Fixed production packaging for dedicated servers: Flywheel's nested jar is enabled on both sides, the unused nested Porting Lib GameTest module is stripped, and the datagen loot-table mixin is remapped correctly in production jars
+- Raised the minimum Fabric API version to `0.116.1+1.21.1` to match the bundled Porting Lib modules
+- Removed the obsolete tiny-remapper workaround after resolving the `Container`/`RecipeInput` conflict in `LegacyRecipeWrapper`, restoring Loom's mixin-aware jar remapping
+- Added a production-jar E2E test (`./scripts/run_e2e.sh`) that boots a clean Fabric dedicated server with the distributable jar and runs all 67 GameTests; wired it into Build and Release workflows
 - Updated project metadata, README, differences documentation, issue templates, CI workflows and Gradle wrapper validation for The Refabricators
-- Verified clean build, datagen, 67 GameTests, development client startup and a standalone Fabric addon against the published Create artifact
+- Verified clean build, datagen, 67 dev GameTests, 67 production-jar E2E GameTests, production and development client startup, and a standalone Fabric addon against the published Create artifact

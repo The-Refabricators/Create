@@ -26,6 +26,9 @@ jobs:
       - name: Run GameTests
         run: ./gradlew runGametestServer --console=plain
 
+      - name: Run production E2E GameTests
+        run: ./scripts/run_e2e.sh
+
       - name: Verify built mod jars
         run: |
           set -euo pipefail

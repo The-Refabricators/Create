@@ -28,7 +28,7 @@ ports of Porting Lib, Ponder, Flywheel and Registrate.
 
 ## How do I use it?
 
-1. Install **Minecraft 1.21.1**, **Fabric Loader 0.16.10+**, **Java 21** and **Fabric API**.
+1. Install **Minecraft 1.21.1**, **Fabric Loader 0.16.10+**, **Java 21** and **Fabric API 0.116.1+**.
 2. Download the latest jar from the
    [releases page](https://github.com/The-Refabricators/Create/releases) and put it in your `mods`
    folder. Porting Lib, Ponder, Flywheel, Registrate, Forge Config API Port and the other runtime
@@ -43,7 +43,7 @@ ports of Porting Lib, Ponder, Flywheel and Registrate.
 | --- | :---: | :---: |
 | 1.21.1 | ✅ | not tested |
 
-Required mods: [Fabric API](https://modrinth.com/mod/fabric-api). Everything else the mod needs is
+Required mods: [Fabric API](https://modrinth.com/mod/fabric-api) `0.116.1+`. Everything else the mod needs is
 bundled inside the mod jar. Fresh Fabric worlds and datapacks are supported; see
 [DIFFERENCES.md](DIFFERENCES.md) for the full list of port details.
 
@@ -75,17 +75,17 @@ The ready-to-use mod jar is written to
 `build/libs/create-fabric-1.21.1-6.0.0.0+mc1.21.1.jar`. It includes the bundled libraries in
 `META-INF/jars/`, so Fabric API is the only external mod dependency.
 
-On 1.21.1, Loom's remapper has an official-to-intermediary ambiguity between `Container.getItem`
-and `RecipeInput.getItem` (and the matching `isEmpty` methods). `remapJar` therefore runs with an
-empty remap classpath and automatically invokes `scripts/build_distributable_jar.sh`, which
-re-remaps with tiny-remapper's `--ignoreConflicts` and merges the classes back into the distributable
-jar. No extra command is needed when using `./gradlew build`.
+`remapJar` runs Loom's mixin-aware remapper normally and then adjusts bundled dependency metadata
+automatically: Flywheel's nested jar is exposed in all environments so Create's common code can
+reference its API on dedicated servers, and Porting Lib's unused nested GameTest module is stripped
+so production GameTest runs only execute Create's tests. No extra command is needed when using
+`./gradlew build`.
 
 Other useful Gradle tasks:
 
 ```bash
 ./gradlew compileJava       # compile without any source exclusions
-./gradlew remapJar          # build the distributable jar (runs makeDistributableJar)
+./gradlew remapJar          # build the distributable jar (applies bundled jar adjustments)
 ./gradlew runDatagen        # regenerate recipes, tags, loot tables and other data
 ./gradlew runGametestServer # headless Fabric GameTests
 ./gradlew runClient         # development client
@@ -115,16 +115,20 @@ datagen cache under `src/generated/resources/.cache/` is ignored by Git.
 ```bash
 ./gradlew clean build          # compile, datagen resources, remap and package the jar
 ./gradlew runDatagen           # regenerate and verify generated resources
-./gradlew runGametestServer    # run all Fabric GameTests headlessly
+./gradlew runGametestServer    # run all Fabric GameTests headlessly (dev environment)
 ./scripts/run_gametests.sh     # convenience wrapper for the GameTests
+./scripts/run_e2e.sh           # production-jar E2E: clean Fabric server + all 67 GameTests
 ./gradlew runClient            # development client smoke test
 ```
 
 The GameTest suite covers 67 tests across contraptions, fluids, item logistics, processing, redstone
-and regression scenarios. The client entrypoint, Ponder scene/tag registration, resource reload,
-sounds and shaders have also been smoke-tested under `runClient`. A standalone Fabric addon that
-registers Create blocks and items through `CreateRegistrate` was compiled against the built
-artifact and booted alongside Create in a dedicated server.
+and regression scenarios. `scripts/run_e2e.sh` installs only the built distributable jar, Fabric API
+and Fabric Loader into a clean dedicated server, then runs all 67 tests through the production
+artifact to verify remapping, bundled Jar-in-Jar dependencies and resources end to end. The
+production client jar has also been smoke-tested headlessly through startup, Ponder scene/tag
+registration, resource reload and shader loading. A standalone Fabric addon that registers Create
+blocks and items through `CreateRegistrate` was compiled against the built artifact and booted
+alongside Create in a dedicated server.
 
 ## Differences from upstream
 
