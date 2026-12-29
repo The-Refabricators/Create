@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -21,13 +22,26 @@ public abstract class MeshBakedModelGetQuadsMixin {
 	@Shadow
 	protected Mesh mesh;
 
+	@Unique
+	private volatile List<BakedQuad>[] create$quadLists;
+
 	@Inject(method = "getQuads", at = @At("HEAD"), cancellable = true, require = 0)
 	private void create$useModelHelperQuadsNamed(BlockState state, Direction side, RandomSource random, CallbackInfoReturnable<List<BakedQuad>> cir) {
-		cir.setReturnValue(ModelHelper.toQuadLists(mesh)[ModelHelper.toFaceIndex(side)]);
+		cir.setReturnValue(create$getQuadLists()[ModelHelper.toFaceIndex(side)]);
 	}
 
 	@Inject(method = "method_4707", at = @At("HEAD"), cancellable = true, require = 0)
 	private void create$useModelHelperQuadsIntermediary(BlockState state, Direction side, RandomSource random, CallbackInfoReturnable<List<BakedQuad>> cir) {
-		cir.setReturnValue(ModelHelper.toQuadLists(mesh)[ModelHelper.toFaceIndex(side)]);
+		cir.setReturnValue(create$getQuadLists()[ModelHelper.toFaceIndex(side)]);
+	}
+
+	@Unique
+	private List<BakedQuad>[] create$getQuadLists() {
+		List<BakedQuad>[] lists = create$quadLists;
+		if (lists == null) {
+			lists = ModelHelper.toQuadLists(mesh);
+			create$quadLists = lists;
+		}
+		return lists;
 	}
 }
