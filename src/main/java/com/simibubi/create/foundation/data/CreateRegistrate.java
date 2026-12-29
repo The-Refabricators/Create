@@ -277,18 +277,18 @@ public class CreateRegistrate extends AbstractRegistrate<CreateRegistrate> {
 		return entry -> CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> ClientHooks.registerCasingConnectivity(entry, consumer));
 	}
 
-	public static <T extends Block, M> NonNullConsumer<? super T> blockModel(
-		Supplier<? extends NonNullFunction<M, ? extends M>> func) {
+	public static <T extends Block> NonNullConsumer<? super T> blockModel(
+		Supplier<NonNullFunction<BakedModel, ? extends BakedModel>> func) {
 		return entry -> CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> ClientHooks.registerBlockModel(entry, func));
 	}
 
-	public static <T extends Item, M> NonNullConsumer<? super T> itemModel(
-		Supplier<? extends NonNullFunction<M, ? extends M>> func) {
+	public static <T extends Item> NonNullConsumer<? super T> itemModel(
+		Supplier<NonNullFunction<BakedModel, ? extends BakedModel>> func) {
 		return entry -> CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> ClientHooks.registerItemModel(entry, func));
 	}
 
 	public static NonNullConsumer<? super Block> connectedTextures(
-		Supplier<?> behavior) {
+		Supplier<ConnectedTextureBehaviour> behavior) {
 		return entry -> CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> ClientHooks.registerCTBehaviour(entry, behavior));
 	}
 
@@ -310,26 +310,20 @@ public class CreateRegistrate extends AbstractRegistrate<CreateRegistrate> {
 			consumer.accept(entry, CreateClient.CASING_CONNECTIVITY);
 		}
 
-		@SuppressWarnings("unchecked")
-		private static <M> void registerBlockModel(Block entry,
-												   Supplier<? extends NonNullFunction<M, ? extends M>> func) {
-			NonNullFunction<BakedModel, ? extends BakedModel> modelFunc =
-				(NonNullFunction<BakedModel, ? extends BakedModel>) func.get();
+		private static void registerBlockModel(Block entry,
+											   Supplier<NonNullFunction<BakedModel, ? extends BakedModel>> func) {
 			CreateClient.MODEL_SWAPPER.getCustomBlockModels()
-				.register(RegisteredObjectsHelper.getKeyOrThrow(entry), modelFunc);
+				.register(RegisteredObjectsHelper.getKeyOrThrow(entry), func.get());
 		}
 
-		@SuppressWarnings("unchecked")
-		private static <M> void registerItemModel(Item entry,
-												  Supplier<? extends NonNullFunction<M, ? extends M>> func) {
-			NonNullFunction<BakedModel, ? extends BakedModel> modelFunc =
-				(NonNullFunction<BakedModel, ? extends BakedModel>) func.get();
+		private static void registerItemModel(Item entry,
+											  Supplier<NonNullFunction<BakedModel, ? extends BakedModel>> func) {
 			CreateClient.MODEL_SWAPPER.getCustomItemModels()
-				.register(RegisteredObjectsHelper.getKeyOrThrow(entry), modelFunc);
+				.register(RegisteredObjectsHelper.getKeyOrThrow(entry), func.get());
 		}
 
-		private static void registerCTBehaviour(Block entry, Supplier<?> behaviorSupplier) {
-			ConnectedTextureBehaviour behavior = (ConnectedTextureBehaviour) behaviorSupplier.get();
+		private static void registerCTBehaviour(Block entry, Supplier<ConnectedTextureBehaviour> behaviorSupplier) {
+			ConnectedTextureBehaviour behavior = behaviorSupplier.get();
 			CreateClient.MODEL_SWAPPER.getCustomBlockModels()
 				.register(RegisteredObjectsHelper.getKeyOrThrow(entry), model -> new CTModel(model, behavior));
 		}

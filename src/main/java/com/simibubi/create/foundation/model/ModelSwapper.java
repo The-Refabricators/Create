@@ -59,13 +59,8 @@ public class ModelSwapper implements AfterBake {
 				swap = blockSwaps.get(topLevelId.id());
 		}
 
-		if (swap != null) {
-			try {
-				model = swap.apply(model);
-			} catch (ClassCastException ignored) {
-				// Keep the original model if the swap expects a more specific type.
-			}
-		}
+		if (swap != null)
+			model = swap.apply(model);
 
 		return model;
 	}
