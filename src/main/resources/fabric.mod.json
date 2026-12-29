@@ -7,7 +7,7 @@
   "authors": [
     "Creators of Create",
     "Fabricators of Create",
-    "The Refabricators"
+    "The Refabricators (xhyrom)"
   ],
   "contact": {
     "issues": "https://github.com/The-Refabricators/Create/issues",
@@ -97,9 +97,6 @@
       ]
     }
   },
-  "contributors": [
-    "xhyrom"
-  ],
   "suggests": {
     "jei": "*",
     "emi": "*",
