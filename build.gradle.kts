@@ -309,6 +309,8 @@ tasks.named<JavaCompile>("compileJava") {
 // - Porting Lib Entity 3.1.0-beta.54's EffectRenderingInventoryScreenMixin was ported with its
 //   renderer hooks commented out, leaving its shared LocalRef<Boolean> unset and crashing when an
 //   inventory with status effects renders. Drop the dead mixin from the bundled config.
+// - Porting Lib Base's Frex EntityBlockRenderContextMixin targets a class that no longer exists in
+//   the bundled Flywheel, producing unresolved-target warnings. Drop that dead mixin too.
 @Suppress("UNCHECKED_CAST")
 fun patchBundledJarBytes(jarBytes: ByteArray): Pair<ByteArray, Boolean> {
     val input = ZipInputStream(ByteArrayInputStream(jarBytes))
@@ -354,6 +356,13 @@ fun patchBundledJarBytes(jarBytes: ByteArray): Pair<ByteArray, Boolean> {
                 val mixinConfig = JsonSlurper().parseText(data.toString(Charsets.UTF_8)) as MutableMap<String, Any?>
                 val clientMixins = mixinConfig["client"] as? MutableList<Any?>
                 if (clientMixins != null && clientMixins.remove("client.EffectRenderingInventoryScreenMixin")) {
+                    patched = JsonOutput.prettyPrint(JsonOutput.toJson(mixinConfig)).toByteArray(Charsets.UTF_8)
+                    changed = true
+                }
+            } else if (entryName == "porting_lib_base.mixins.json") {
+                val mixinConfig = JsonSlurper().parseText(data.toString(Charsets.UTF_8)) as MutableMap<String, Any?>
+                val clientMixins = mixinConfig["client"] as? MutableList<Any?>
+                if (clientMixins != null && clientMixins.remove("client.frex.EntityBlockRenderContextMixin")) {
                     patched = JsonOutput.prettyPrint(JsonOutput.toJson(mixinConfig)).toByteArray(Charsets.UTF_8)
                     changed = true
                 }
