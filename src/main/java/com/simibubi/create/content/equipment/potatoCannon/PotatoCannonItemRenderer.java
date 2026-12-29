@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 public class PotatoCannonItemRenderer extends CustomRenderedItemModelRenderer {
 	public static final RenderItemDecorationsCallback DECORATOR = (guiGraphics, font, stack, xOffset, yOffset) -> {
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (player == null) {
+		if (player == null || !(stack.getItem() instanceof PotatoCannonItem)) {
 			return;
 		}
 
