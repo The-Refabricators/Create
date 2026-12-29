@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.function.Function;
 import java.util.stream.IntStream;
@@ -67,22 +66,19 @@ public class DataFixerHelper {
 		} catch (ReflectiveOperationException ignored) {
 		}
 
-		try {
-			for (Method method : References.class.getDeclaredMethods()) {
-				if (!Modifier.isStatic(method.getModifiers()))
-					continue;
-				if (!DSL.TypeReference.class.isAssignableFrom(method.getReturnType()))
-					continue;
-
-				Class<?>[] params = method.getParameterTypes();
-				if (params.length == 1 && params[0] == String.class) {
-					method.setAccessible(true);
-					Object value = method.invoke(null, typeName);
-					if (value instanceof DSL.TypeReference reference)
-						return reference;
-				}
+		// At runtime Fabric remaps static field names, so match the canonical
+		// References entries by type name instead of by their mapping name.
+		for (Field field : References.class.getFields()) {
+			if (!Modifier.isStatic(field.getModifiers()))
+				continue;
+			if (!DSL.TypeReference.class.isAssignableFrom(field.getType()))
+				continue;
+			try {
+				Object value = field.get(null);
+				if (value instanceof DSL.TypeReference reference && typeName.equals(reference.typeName()))
+					return reference;
+			} catch (ReflectiveOperationException ignored) {
 			}
-		} catch (ReflectiveOperationException ignored) {
 		}
 
 		// Last resort for edge runtimes: preserve bootability and datafix registration.
