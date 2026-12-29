@@ -1,5 +1,7 @@
 package com.simibubi.create.foundation.mixin.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,11 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.item.CustomRenderedArmorItem;
 
+import io.github.fabricators_of_create.porting_lib.item.ArmorTextureItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 
 @Mixin(HumanoidArmorLayer.class)
@@ -32,5 +37,21 @@ public class HumanoidArmorLayerMixin {
 			renderer.renderArmorPiece((HumanoidArmorLayer<?, ?, ?>) (Object) this, poseStack, bufferSource, entity, slot, light, model, stack);
 			ci.cancel();
 		}
+	}
+
+	@WrapOperation(
+		method = "renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;)V",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/world/item/ArmorMaterial$Layer;texture(Z)Lnet/minecraft/resources/ResourceLocation;"
+		)
+	)
+	private ResourceLocation create$getArmorTexture(ArmorMaterial.Layer layer, boolean innerModel, Operation<ResourceLocation> original, @Local ItemStack stack, @Local(argsOnly = true) LivingEntity entity, @Local(argsOnly = true) EquipmentSlot slot) {
+		if (stack.getItem() instanceof ArmorTextureItem armorTextureItem) {
+			ResourceLocation texture = armorTextureItem.getArmorTexture(stack, entity, slot, layer, innerModel);
+			if (texture != null)
+				return texture;
+		}
+		return original.call(layer, innerModel);
 	}
 }
