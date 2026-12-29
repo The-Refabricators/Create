@@ -306,6 +306,9 @@ tasks.named<JavaCompile>("compileJava") {
 //   dedicated servers, so expose the nested Flywheel jar in all environments.
 // - Porting Lib's unused nested GameTest module ships a test structure at a path Fabric's GameTest
 //   API cannot load; strip it so production GameTest runs only execute Create's tests.
+// - Porting Lib Entity 3.1.0-beta.54's EffectRenderingInventoryScreenMixin was ported with its
+//   renderer hooks commented out, leaving its shared LocalRef<Boolean> unset and crashing when an
+//   inventory with status effects renders. Drop the dead mixin from the bundled config.
 @Suppress("UNCHECKED_CAST")
 fun patchBundledJarBytes(jarBytes: ByteArray): Pair<ByteArray, Boolean> {
     val input = ZipInputStream(ByteArrayInputStream(jarBytes))
@@ -345,6 +348,13 @@ fun patchBundledJarBytes(jarBytes: ByteArray): Pair<ByteArray, Boolean> {
                 }
                 if (metadataChanged) {
                     patched = JsonOutput.prettyPrint(JsonOutput.toJson(metadata)).toByteArray(Charsets.UTF_8)
+                    changed = true
+                }
+            } else if (entryName == "porting_lib_entity.mixins.json") {
+                val mixinConfig = JsonSlurper().parseText(data.toString(Charsets.UTF_8)) as MutableMap<String, Any?>
+                val clientMixins = mixinConfig["client"] as? MutableList<Any?>
+                if (clientMixins != null && clientMixins.remove("client.EffectRenderingInventoryScreenMixin")) {
+                    patched = JsonOutput.prettyPrint(JsonOutput.toJson(mixinConfig)).toByteArray(Charsets.UTF_8)
                     changed = true
                 }
             } else if (entryName.startsWith("META-INF/jars/") && entryName.endsWith(".jar")) {
