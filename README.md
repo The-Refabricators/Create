@@ -9,7 +9,7 @@
 </div>
 
 **Create Refabricated** is an unofficial Fabric 1.21.1 port of
-[Create](https://github.com/Creators-of-Create/Create) 6.0.0.0, bringing its kinetic contraptions,
+[Create](https://github.com/Creators-of-Create/Create) 6.0.10.0, bringing its kinetic contraptions,
 fluid logistics, trains, automation and visual in-game documentation to Fabric.
 
 ## What is Create Refabricated?
@@ -18,7 +18,7 @@ Create is a mod about building tools, contraptions and aesthetic automation. Ins
 mechanics in menus, it lets you build machines out of shafts, cogwheels, belts, pumps, deployers,
 trains and more, then explains them in-game with **Ponder**.
 
-Refabricated keeps the full 6.0.0.0 content set and runs it on Fabric API and the bundled Fabric
+Refabricated keeps the full 6.0.10.0 content set and runs it on Fabric API and the bundled Fabric
 ports of Porting Lib, Ponder, Flywheel and Registrate.
 
 ## How do I use it?
@@ -67,7 +67,7 @@ Requires JDK 21. The Gradle wrapper is included.
 ```
 
 The ready-to-use mod jar is written to
-`build/libs/create-fabric-1.21.1-6.0.0.0+mc1.21.1.jar`. It includes the bundled libraries in
+`build/libs/create-fabric-1.21.1-6.0.10.0+mc1.21.1.jar`. It includes the bundled libraries in
 `META-INF/jars/`, so Fabric API is the only external mod dependency.
 
 `remapJar` runs Loom's mixin-aware remapper normally and then adjusts bundled dependency metadata
@@ -128,7 +128,7 @@ alongside Create in a dedicated server.
 ## Differences from upstream
 
 See [DIFFERENCES.md](DIFFERENCES.md) for the complete list of platform, fluid-unit, datagen,
-compatibility and addon differences from upstream Create 6.0.0.0.
+compatibility and addon differences from upstream Create 6.0.10.0.
 
 ## Licensing + Credit
 

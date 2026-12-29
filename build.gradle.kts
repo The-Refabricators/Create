@@ -68,7 +68,7 @@ plugins {
     id("fabric-loom") version "1.10.+"
 }
 
-version = "6.0.0.0+mc$minecraftVersion"
+version = "6.0.10.0+mc$minecraftVersion"
 group = "com.simibubi.create"
 base.archivesName = "create-fabric-$minecraftVersion"
 

@@ -1,6 +1,6 @@
 # Contributing to Create Refabricated
 
-Create Refabricated is an unofficial Fabric 1.21.1 port of Create 6.0.0.0. Contributions are
+Create Refabricated is an unofficial Fabric 1.21.1 port of Create 6.0.10.0. Contributions are
 welcome.
 
 ## Issues and pull requests

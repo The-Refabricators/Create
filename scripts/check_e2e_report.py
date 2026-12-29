@@ -19,8 +19,8 @@ def main():
 
     required = [
         "Loading Minecraft 1.21.1 with Fabric Loader",
-        "create 6.0.0.0+mc1.21.1",
-        "Create 6.0.0.0 initializing!",
+        "create 6.0.10.0+mc1.21.1",
+        "Create 6.0.10.0 initializing!",
         "Started game test server",
         "GAME TESTS COMPLETE",
         "All 67 required tests passed :)",

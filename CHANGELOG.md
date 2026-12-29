@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.21.1-6.0.10.0
+
+- Updated to upstream Create 6.0.10, including its recipes, datagen API, fluid/item transfer, InventoryIdentifier API, ClientContraption, logistics, ComputerCraft peripheral and recipe viewer/map compatibility changes
+- Updated the bundled Flywheel to 1.0.6 and Ponder to 1.0.69
+- Restored the issue9334 belt funnel interaction regression GameTest
+- Removed the broken Porting Lib effect mixin from the bundled jar and restored Create's custom armor texture lookup
+- Updated README, DIFFERENCES, CONTRIBUTING, release metadata, issue templates and the production-jar E2E version check for 6.0.10.0
+
 ## 1.21.1-6.0.0.0
 
 - Ported Create 6.0.0.0 to Fabric 1.21.1 and removed all temporary compile source exclusions, including compat layers, datagen, Ponder scenes and data fixers

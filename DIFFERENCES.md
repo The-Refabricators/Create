@@ -1,6 +1,6 @@
-# Differences from upstream Create 6.0.0.0
+# Differences from upstream Create 6.0.10.0
 
-This document records how Create Refabricated differs from upstream Create 6.0.0.0 for NeoForge
+This document records how Create Refabricated differs from upstream Create 6.0.10.0 for NeoForge
 1.21.1. It is an unofficial Fabric port; fresh Fabric worlds and datapacks are the supported use
 case.
 
@@ -10,7 +10,7 @@ case.
   Minecraft 1.21.1 and Java 21. Create's mod id, block/item/fluid/entity ids, recipes, advancements,
   config names and translation keys stay unchanged.
 - **Bundled libraries:** Porting Lib 3.1.0-beta.54 modules (with Porting Lib Transfer on
-  `3.1.0-beta.65+1.21.1`), Ponder 1.0.56, Flywheel 1.0.1-11, Registrate 1.3.77, Forge Config API Port
+  `3.1.0-beta.65+1.21.1`), Ponder 1.0.69, Flywheel 1.0.6, Registrate 1.3.77, Forge Config API Port
   21.1.3, Night Config 3.6.3 and jsr305 are Jar-in-Jar inside the distributable mod jar. Fabric API
   is the only external mod dependency.
 - **Mappings and packaging:** Official Mojang mappings with Parchment `2024.11.17` and Loom's
@@ -22,9 +22,9 @@ case.
   because its self-test structure is not loadable by Fabric GameTest API. `./gradlew build` and
   `./gradlew remapJar` apply these adjustments automatically.
 - **Mod metadata:** The project is named **Create Refabricated** and publishes
-  `create-fabric-1.21.1-6.0.0.0+mc1.21.1.jar`. The mod id remains `create`, the package remains
-  `com.simibubi.create`, and the Fabric mod version stays `6.0.0.0+mc1.21.1` so existing `create`
-  version constraints continue to resolve.
+  `create-fabric-1.21.1-6.0.10.0+mc1.21.1.jar`. The mod id remains `create`, the package remains
+  `com.simibubi.create`, and the Fabric mod version follows the upstream Create version
+  (`6.0.10.0+mc1.21.1`) so existing `create` version constraints continue to resolve.
 
 ## Fluids and item data
 
@@ -80,7 +80,7 @@ case.
   `AllItems`, `AllRecipeTypes`, `CreateRegistrate`, etc.) remain available and are compiled against
   Fabric/Porting Lib types where the upstream API exposed NeoForge capability objects.
 - **Migration note:** Addons written for 1.20.1 Fabric Create or NeoForge 1.21.1 need to compile
-  against Create 6.0.0.0 on Fabric 1.21.1 and use Fabric or Porting Lib transfer/event types where
+  against Create 6.0.10.0 on Fabric 1.21.1 and use Fabric or Porting Lib transfer/event types where
   their old API touched NeoForge capabilities.
 - **Verified addon flow:** A standalone Fabric addon using `CreateRegistrate.create`, registering a
   block/item and calling public registry APIs compiles against the built artifact and boots

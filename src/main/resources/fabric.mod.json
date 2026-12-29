@@ -3,7 +3,7 @@
   "id": "create",
   "version": "${version}",
   "name": "Create Refabricated",
-  "description": "Unofficial Fabric 1.21.1 port of Create 6.0.0.0.",
+  "description": "Unofficial Fabric 1.21.1 port of Create 6.0.10.0.",
   "authors": [
     "Creators of Create",
     "Fabricators of Create",
