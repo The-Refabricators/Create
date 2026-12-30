@@ -2,18 +2,29 @@ package com.simibubi.create.infrastructure.gametest.tests;
 
 import static com.simibubi.create.infrastructure.gametest.CreateGameTestHelper.TEN_SECONDS;
 
+import java.util.List;
+
+import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 import com.simibubi.create.infrastructure.gametest.CreateGameTestHelper;
 import com.simibubi.create.infrastructure.gametest.GameTestGroup;
 
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 @GameTestGroup(path = "regressions")
 public class TestRegressions {
@@ -24,6 +35,71 @@ public class TestRegressions {
 		final BlockPos goal = new BlockPos(1, 3, 4);
 		helper.unpowerLever(lever);
 		helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.LIME_STAINED_GLASS, goal));
+	}
+
+	@GameTest(template = "packager_unpack_into_storage", timeoutTicks = TEN_SECONDS)
+	public static void packagerUnpacksInsideTransaction(CreateGameTestHelper helper) {
+		BlockPos chestPos = new BlockPos(2, 1, 2);
+		BlockPos packagerPos = new BlockPos(2, 2, 2);
+		helper.setBlock(chestPos, Blocks.CHEST.defaultBlockState());
+		helper.setBlock(packagerPos, AllBlocks.PACKAGER.getDefaultState()
+			.setValue(BlockStateProperties.FACING, Direction.UP));
+		PackagerBlockEntity packager =
+			helper.getBlockEntity(AllBlockEntityTypes.PACKAGER.get(), packagerPos);
+
+		ItemStack box = PackageItem.containing(List.of(new ItemStack(Items.DIAMOND, 3)));
+		try (Transaction t = TransferUtil.openTransaction()) {
+			long inserted = packager.inventory.insert(ItemVariant.of(box), 1, t);
+			if (inserted != 1)
+				helper.fail("Expected package to be accepted, inserted: " + inserted);
+			t.commit();
+		}
+
+		helper.assertContainerContains(chestPos, new ItemStack(Items.DIAMOND, 3));
+		helper.succeed();
+	}
+
+	@GameTest(template = "packager_unpack_into_storage", timeoutTicks = TEN_SECONDS)
+	public static void repackagerAcceptsPackageInsideTransaction(CreateGameTestHelper helper) {
+		BlockPos chestPos = new BlockPos(2, 1, 2);
+		BlockPos repackagerPos = new BlockPos(2, 2, 2);
+		helper.setBlock(chestPos, Blocks.CHEST.defaultBlockState());
+		helper.setBlock(repackagerPos, AllBlocks.REPACKAGER.getDefaultState()
+			.setValue(BlockStateProperties.FACING, Direction.UP));
+		PackagerBlockEntity repackager =
+			helper.getBlockEntity(AllBlockEntityTypes.REPACKAGER.get(), repackagerPos);
+		repackager.targetInventory.findNewCapability();
+
+		ItemStack box = PackageItem.containing(List.of(new ItemStack(Items.DIAMOND, 1)));
+		try (Transaction t = TransferUtil.openTransaction()) {
+			long inserted = repackager.inventory.insert(ItemVariant.of(box), 1, t);
+			if (inserted != 1)
+				helper.fail("Expected repackager to accept the package, inserted: " + inserted);
+			t.commit();
+		}
+
+		helper.succeed();
+	}
+
+	@GameTest(template = "packager_unpack_into_storage", timeoutTicks = TEN_SECONDS)
+	public static void packagerExtractionRollsBackOnAbort(CreateGameTestHelper helper) {
+		BlockPos packagerPos = new BlockPos(2, 2, 2);
+		helper.setBlock(packagerPos, AllBlocks.PACKAGER.getDefaultState()
+			.setValue(BlockStateProperties.FACING, Direction.UP));
+		PackagerBlockEntity packager =
+			helper.getBlockEntity(AllBlockEntityTypes.PACKAGER.get(), packagerPos);
+		ItemStack box = PackageItem.containing(List.of(new ItemStack(Items.DIAMOND, 1)));
+		packager.heldBox = box;
+
+		try (Transaction t = TransferUtil.openTransaction()) {
+			long extracted = packager.inventory.extract(ItemVariant.of(box), 1, t);
+			if (extracted != 1)
+				helper.fail("Expected held package to be extracted, extracted: " + extracted);
+		}
+
+		if (packager.heldBox.isEmpty() || !ItemStack.isSameItemSameComponents(packager.heldBox, box))
+			helper.fail("Aborted transaction removed the packager's held package");
+		helper.succeed();
 	}
 
 	// Tests to make sure items don't go under funnels when an inventory is full

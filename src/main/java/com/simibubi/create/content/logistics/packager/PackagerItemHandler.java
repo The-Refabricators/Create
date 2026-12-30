@@ -9,10 +9,11 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import net.minecraft.world.item.ItemStack;
 
-public class PackagerItemHandler implements SingleSlotStorage<ItemVariant> {
+public class PackagerItemHandler extends SnapshotParticipant<ItemStack> implements SingleSlotStorage<ItemVariant> {
 
 	private final PackagerBlockEntity blockEntity;
 
@@ -23,7 +24,7 @@ public class PackagerItemHandler implements SingleSlotStorage<ItemVariant> {
 	@Override
 	public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
 		StoragePreconditions.notBlankNotNegative(resource, maxAmount);
-		if (!blockEntity.heldBox.isEmpty() || !blockEntity.queuedExitingPackages.isEmpty())
+		if (maxAmount == 0 || !blockEntity.heldBox.isEmpty() || !blockEntity.queuedExitingPackages.isEmpty())
 			return 0;
 		if (!PackageItem.isPackage(resource))
 			return 0;
@@ -39,15 +40,30 @@ public class PackagerItemHandler implements SingleSlotStorage<ItemVariant> {
 	@Override
 	public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
 		StoragePreconditions.notBlankNotNegative(resource, maxAmount);
-		if (blockEntity.animationTicks != 0)
+		if (maxAmount == 0 || blockEntity.animationTicks != 0)
 			return 0;
 		ItemStack box = blockEntity.heldBox;
 		if (!resource.matches(box))
 			return 0;
 
+		updateSnapshots(transaction);
 		blockEntity.heldBox = ItemStack.EMPTY;
-		TransactionSuccessCallback.register(transaction, blockEntity::notifyUpdate);
 		return box.getCount();
+	}
+
+	@Override
+	protected ItemStack createSnapshot() {
+		return blockEntity.heldBox.copy();
+	}
+
+	@Override
+	protected void readSnapshot(ItemStack snapshot) {
+		blockEntity.heldBox = snapshot;
+	}
+
+	@Override
+	protected void onFinalCommit() {
+		blockEntity.notifyUpdate();
 	}
 
 	@Override

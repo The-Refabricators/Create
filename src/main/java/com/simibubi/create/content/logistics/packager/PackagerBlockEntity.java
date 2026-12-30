@@ -373,15 +373,20 @@ public class PackagerBlockEntity extends SmartBlockEntity implements SidedStorag
 		UnpackingHandler handler = UnpackingHandler.REGISTRY.get(targetState);
 		UnpackingHandler toUse = handler != null ? handler : UnpackingHandler.DEFAULT;
 
-		// fabric: copy the items to actually unpack later
+		// fabric: copy the items to actually unpack
 		List<ItemStack> copy = items.stream().map(ItemStack::copy).toList();
 
 		// note: handler may modify the passed items
 		boolean unpacked = toUse.unpack(level, target, targetState, facing, items, orderContext, true);
 
 		if (unpacked) {
+			// fabric: unpack inside the active transaction instead of a close callback,
+			// where opening a transaction is not allowed. The nested transaction rolls
+			// back with the outer transaction if it is aborted.
+			unpacked = toUse.unpack(level, target, targetState, facing, copy, orderContext, false);
+			if (!unpacked)
+				return false;
 			TransactionSuccessCallback.register(ctx, () -> {
-				toUse.unpack(level, target, targetState, facing, copy, orderContext, false);
 				computerBehaviour.prepareComputerEvent(new PackageEvent(box, "package_received"));
 				previouslyUnwrapped = box;
 				animationInward = true;

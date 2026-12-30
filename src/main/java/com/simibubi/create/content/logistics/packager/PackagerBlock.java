@@ -120,12 +120,6 @@ public class PackagerBlock extends WrenchableDirectionalBlock implements IBE<Pac
 					if (PackageItem.isPackage(stack)) {
 						if (level.isClientSide())
 							return ItemInteractionResult.SUCCESS;
-						boolean canUnwrap;
-						try (Transaction simulation = TransferUtil.openTransaction()) {
-							canUnwrap = be.unwrapBox(stack.copy(), simulation);
-						}
-						if (!canUnwrap)
-							return ItemInteractionResult.SUCCESS;
 						try (Transaction tx = TransferUtil.openTransaction()) {
 							if (!be.unwrapBox(stack.copy(), tx))
 								return ItemInteractionResult.SUCCESS;

@@ -1,6 +1,7 @@
 package com.simibubi.create.impl.unpacking;
 
 import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
+import com.simibubi.create.infrastructure.fabric.transfer.TransactionSuccessCallback;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
@@ -78,12 +79,9 @@ public enum CrafterUnpackingHandler implements UnpackingHandler {
 			}
 
 			if (!simulate) {
+				TransactionSuccessCallback.register(t, () -> crafter.checkCompletedRecipe(true));
 				t.commit();
 			}
-		}
-
-		if (!simulate) {
-			crafter.checkCompletedRecipe(true);
 		}
 
 		return true;

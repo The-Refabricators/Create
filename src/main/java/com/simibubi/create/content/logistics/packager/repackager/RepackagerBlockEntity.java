@@ -46,7 +46,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
 
 		boolean targetIsCreativeCrate = targetInv instanceof BottomlessItemHandler;
 
-		long insertable = StorageUtil.simulateInsert(targetInv, ItemVariant.of(box), box.getCount(), null);
+		long insertable = StorageUtil.simulateInsert(targetInv, ItemVariant.of(box), box.getCount(), ctx);
 		boolean anySpace = insertable > 0;
 
 		if (!targetIsCreativeCrate && !anySpace)
