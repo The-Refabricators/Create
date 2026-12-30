@@ -112,13 +112,13 @@ datagen cache under `src/generated/resources/.cache/` is ignored by Git.
 ./gradlew runDatagen           # regenerate and verify generated resources
 ./gradlew runGametestServer    # run all Fabric GameTests headlessly (dev environment)
 ./scripts/run_gametests.sh     # convenience wrapper for the GameTests
-./scripts/run_e2e.sh           # production-jar E2E: clean Fabric server + all 70 GameTests
+./scripts/run_e2e.sh           # production-jar E2E: clean Fabric server + all 72 GameTests
 ./gradlew runClient            # development client smoke test
 ```
 
-The GameTest suite covers 70 tests across contraptions, fluids, item logistics, processing, redstone
+The GameTest suite covers 72 tests across contraptions, fluids, item logistics, processing, redstone
 and regression scenarios. `scripts/run_e2e.sh` installs only the built distributable jar, Fabric API
-and Fabric Loader into a clean dedicated server, then runs all 70 tests through the production
+and Fabric Loader into a clean dedicated server, then runs all 72 tests through the production
 artifact to verify remapping, bundled Jar-in-Jar dependencies and resources end to end. The
 production client jar has also been smoke-tested headlessly through startup, Ponder scene/tag
 registration, resource reload and shader loading. A standalone Fabric addon that registers Create

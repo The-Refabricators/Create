@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Boot a clean Fabric dedicated server with the built distributable jar and run Create's
-# production GameTest suite (70 tests) through Fabric GameTest API.
+# production GameTest suite (72 tests) through Fabric GameTest API.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

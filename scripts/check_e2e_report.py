@@ -3,7 +3,7 @@
 import sys
 import xml.etree.ElementTree as ET
 
-EXPECTED_TESTS = 70
+EXPECTED_TESTS = 72
 
 
 def main():
