@@ -45,7 +45,18 @@ public class JourneyTrainMap {
 	}
 
 	// Called by JourneyFullscreenMapMixin
-	public static void onRender(GuiGraphics graphics, Screen screen, double x, double z, int mX, int mY, float pt) {
+	public static void onRender(GuiGraphics graphics, Screen screen, int mX, int mY, float pt) {
+		Object uiState = getUiState(screen);
+		if (uiState == null)
+			return;
+		Object mapCenter = getField(uiState, "mapCenter", Object.class);
+		if (mapCenter == null)
+			return;
+		net.minecraft.core.BlockPos center = (net.minecraft.core.BlockPos) mapCenter;
+		onRender(graphics, screen, center.getX(), center.getZ(), mX, mY, pt);
+	}
+
+	private static void onRender(GuiGraphics graphics, Screen screen, double x, double z, int mX, int mY, float pt) {
 		// Access the JourneyMap API reflectively so the API jar does not need to be remapped at compile time.
 		Object state = getUiState(screen);
 		if (state == null)

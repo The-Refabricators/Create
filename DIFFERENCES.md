@@ -62,8 +62,11 @@ case.
 ## Gameplay and integration
 
 - **Optional integrations:** JEI, EMI and REI are supported on Fabric as recipe viewers. CC:Tweaked,
-  FTB Chunks/Teams/Library, Mod Menu, Trinkets and Sodium integrations are ported to their Fabric
-  APIs. Forge-only integrations such as Curios are replaced by Trinkets where applicable.
+  FTB Chunks/Teams/Library, JourneyMap, Xaero's World Map, Mod Menu, Trinkets and Sodium integrations
+  are ported to their Fabric APIs. Forge-only integrations such as Curios are replaced by Trinkets
+  where applicable. The NeoForge generic `ItemStackHandler` mounted-storage fallback is omitted
+  because Fabric has no equivalent shared handler class; blocks opt in through the mounted-storage
+  tags or a registered `ItemStorage.SIDED` provider.
 - **Events and hooks:** NeoForge events are bridged through Porting Lib and Fabric API callbacks.
   Porting Lib covers entity/living events, client hand/arm rendering, item behaviors and transfer
   hooks; Create registers the remaining server/client lifecycle, tooltip, fog, selection and screen

@@ -4,16 +4,16 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
 public class FabulousWarningCommand {
-	public static ArgumentBuilder<CommandSourceStack, ?> register() {
-		return Commands.literal("dismissFabulousWarning")
+	public static ArgumentBuilder<FabricClientCommandSource, ?> register() {
+		return ClientCommandManager.literal("dismissFabulousWarning")
 			.executes(ctx -> {
 				AllConfigs.client().ignoreFabulousWarning.set(true);
-				ctx.getSource().sendSuccess(() -> Component.literal("Disabled Fabulous graphics warning"), false);
+				ctx.getSource().sendFeedback(Component.literal("Disabled Fabulous graphics warning"));
 				return Command.SINGLE_SUCCESS;
 			});
 	}

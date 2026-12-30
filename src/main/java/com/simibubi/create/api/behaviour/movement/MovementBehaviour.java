@@ -82,6 +82,8 @@ public interface MovementBehaviour {
 	}
 
 	default void collectOrDropItem(MovementContext context, ItemStack stack) {
+		if (stack.isEmpty())
+			return;
 		ItemStack remainder;
 		if (AllConfigs.server().kinetics.moveItemsToStorage.get()) {
 			try (Transaction t = TransferUtil.openTransaction()) {

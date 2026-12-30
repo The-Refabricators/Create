@@ -6,20 +6,19 @@ import com.simibubi.create.content.equipment.goggles.GoggleConfigScreen;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
 import net.createmod.catnip.gui.ScreenOpener;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
 public class OverlayConfigCommand {
-	public static ArgumentBuilder<CommandSourceStack, ?> register() {
-		return Commands.literal("overlay")
-			.requires(cs -> cs.hasPermission(0))
-			.then(Commands.literal("reset")
+	public static ArgumentBuilder<FabricClientCommandSource, ?> register() {
+		return ClientCommandManager.literal("overlay")
+			.then(ClientCommandManager.literal("reset")
 				.executes(ctx -> {
 					AllConfigs.client().overlayOffsetX.set(0);
 					AllConfigs.client().overlayOffsetY.set(0);
 
-					ctx.getSource().sendSuccess(() -> Component.literal("Create Goggle Overlay has been reset to default position"), true);
+					ctx.getSource().sendFeedback(Component.literal("Create Goggle Overlay has been reset to default position"));
 					return Command.SINGLE_SUCCESS;
 				})
 			)

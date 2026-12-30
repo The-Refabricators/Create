@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import com.mojang.brigadier.CommandDispatcher;
 import com.simibubi.create.Create;
 import com.simibubi.create.api.event.PipeCollisionEvent;
+import com.simibubi.create.compat.trainmap.TrainMapSync;
 import com.simibubi.create.content.contraptions.ContraptionHandler;
 import com.simibubi.create.content.contraptions.actors.trainControls.ControlsServerHandler;
 import com.simibubi.create.content.contraptions.glue.SuperGlueHandler;
@@ -20,6 +21,7 @@ import com.simibubi.create.content.contraptions.minecart.capability.CapabilityMi
 import com.simibubi.create.content.contraptions.mounted.MinecartContraptionItem;
 import com.simibubi.create.content.equipment.armor.CardboardArmorHandler;
 import com.simibubi.create.content.equipment.armor.DivingBootsItem;
+import com.simibubi.create.content.equipment.armor.DivingHelmetItem;
 import com.simibubi.create.content.equipment.armor.NetheriteDivingHandler;
 import com.simibubi.create.content.equipment.bell.HauntedBellPulser;
 import com.simibubi.create.content.equipment.clipboard.ClipboardValueSettingsHandler;
@@ -39,8 +41,13 @@ import com.simibubi.create.content.kinetics.crank.ValveHandleBlock;
 import com.simibubi.create.content.kinetics.crusher.CrushingWheelBlockEntity;
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.content.kinetics.deployer.ManualApplicationRecipe;
+import com.simibubi.create.content.kinetics.drill.CobbleGenOptimisation;
+import com.simibubi.create.foundation.data.RuntimeDataGenerator;
+import com.simibubi.create.foundation.pack.DynamicPack;
+import com.simibubi.create.foundation.pack.DynamicPackSource;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerInteractionHandler;
 import com.simibubi.create.content.processing.burner.BlazeBurnerHandler;
+import com.simibubi.create.content.redstone.displayLink.ClickToLinkBlockItem;
 import com.simibubi.create.content.redstone.link.LinkHandler;
 import com.simibubi.create.content.redstone.link.controller.LinkedControllerServerHandler;
 import com.simibubi.create.content.trains.entity.CarriageEntityHandler;
@@ -61,6 +68,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -87,6 +95,8 @@ import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 
+import net.createmod.catnip.data.WorldAttached;
+
 import io.github.fabricators_of_create.porting_lib.entity.events.EntityDataEvents;
 import io.github.fabricators_of_create.porting_lib.entity.events.EntityEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.EntityMountEvent;
@@ -99,6 +109,7 @@ import io.github.fabricators_of_create.porting_lib.entity.events.living.LivingHu
 import io.github.fabricators_of_create.porting_lib.entity.events.living.LivingKnockBackEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.player.PlayerEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.tick.EntityTickEvent;
+import io.github.fabricators_of_create.porting_lib.event.common.AddPackFindersEvent;
 import io.github.fabricators_of_create.porting_lib.event.common.TagsUpdatedCallback;
 import io.github.fabricators_of_create.porting_lib.util.ServerLifecycleHooks;
 
@@ -108,6 +119,8 @@ public class CommonEvents {
 		Create.SCHEMATIC_RECEIVER.tick();
 		Create.LAGGER.tick();
 		ServerSpeedProvider.serverTick(server);
+		Create.RAILWAYS.sync.serverTick();
+		TrainMapSync.serverTick(server);
 		ServerChainConveyorHandler.tick();
 		TickBasedCache.tick();
 		server.getPlayerList().getPlayers().forEach(HauntedBellPulser::hauntedBellCreatesPulse);
@@ -144,6 +157,7 @@ public class CommonEvents {
 		ToolboxHandler.entityTick(entityLiving, world);
 		CardboardArmorHandler.mobsMayLoseTargetWhenItIsWearingCardboard(entityLiving);
 		DivingBootsItem.accelerateDescentUnderwater(entityLiving);
+		DivingHelmetItem.breatheUnderwater(entityLiving);
 		ExtendoGripItem.holdingExtendoGripIncreasesRange(entityLiving);
 	}
 
@@ -197,6 +211,8 @@ public class CommonEvents {
 	public static void onUnloadWorld(LevelAccessor world) {
 		Create.REDSTONE_LINK_NETWORK_HANDLER.onUnloadWorld(world);
 		Create.TORQUE_PROPAGATOR.onUnloadWorld(world);
+		WorldAttached.invalidateWorld(world);
+		CobbleGenOptimisation.invalidateWorld(world);
 	}
 
 	public static void startTracking(Entity entity, ServerPlayer player) {
@@ -257,7 +273,7 @@ public class CommonEvents {
 		LivingKnockBackEvent.EVENT.register(ExtendoGripItem::attacksByExtendoGripHaveMoreKnockback);
 		EntityMountEvent.EVENT.register(event -> {
 			if (event.isMounting() && !CouplingHandler.preventEntitiesFromMoutingOccupiedCart(
-				event.getEntityMounting(), event.getEntityBeingMounted()))
+				event.getEntityBeingMounted(), event.getEntityMounting()))
 				event.setCanceled(true);
 		});
 		ProjectileImpactEvent.EVENT.register(event -> {
@@ -272,6 +288,14 @@ public class CommonEvents {
 		PlayerBlockBreakEvents.AFTER.register(ExtendoGripItem::consumeDurabilityOnBlockBreak);
 		AttackBlockCallback.EVENT.register(ClipboardValueSettingsHandler::leftClickToPaste);
 		AttackBlockCallback.EVENT.register(ZapperInteractionHandler::leftClickingBlocksWithTheZapperSelectsTheBlock);
+		AddPackFindersEvent.EVENT.register(event -> {
+			if (event.getPackType() == PackType.SERVER_DATA) {
+				DynamicPack dynamicPack = new DynamicPack("create:dynamic_data", PackType.SERVER_DATA);
+				RuntimeDataGenerator.insertIntoPack(dynamicPack);
+				event.addRepositorySource(new DynamicPackSource("create:dynamic_data", PackType.SERVER_DATA,
+					Pack.Position.BOTTOM, dynamicPack));
+			}
+		});
 		addReloadListeners();
 
 		// External Events
@@ -281,6 +305,7 @@ public class CommonEvents {
 		UseEntityCallback.EVENT.register(ScheduleItemEntityInteraction::interactWithConductor);
 		UseBlockCallback.EVENT.register(WrenchEventHandler::useOwnWrenchLogicForCreateBlocks);
 		UseBlockCallback.EVENT.register(LinkHandler::onBlockActivated);
+		UseBlockCallback.EVENT.register(ClickToLinkBlockItem::linkableItemAlwaysPlacesWhenUsed);
 		UseBlockCallback.EVENT.register(ItemUseOverrides::onBlockActivated);
 		UseBlockCallback.EVENT.register(EdgeInteractionHandler::onBlockActivated);
 		UseBlockCallback.EVENT.register(FluidBottleItemHook::preventWaterBottlesFromCreatesFluids);

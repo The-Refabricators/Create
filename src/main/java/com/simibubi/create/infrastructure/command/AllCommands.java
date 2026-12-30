@@ -6,17 +6,18 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 
 import net.createmod.catnip.command.CatnipCommands;
 import net.createmod.catnip.platform.CatnipServices;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
 public class AllCommands {
 	// Client Commands
 
-	public static void registerClient(CommandDispatcher<CommandSourceStack> dispatcher) {
-		LiteralCommandNode<CommandSourceStack> util = buildClientUtilityCommands();
+	public static void registerClient(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+		LiteralCommandNode<FabricClientCommandSource> util = buildClientUtilityCommands();
 
-		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("create")
-			.requires(cs -> cs.hasPermission(0))
+		LiteralArgumentBuilder<FabricClientCommandSource> root = ClientCommandManager.literal("create")
 			// general purpose
 			.then(ToggleDebugCommand.register())
 			.then(FabulousWarningCommand.register())
@@ -26,13 +27,13 @@ public class AllCommands {
 			// utility
 			.then(util);
 
-		LiteralCommandNode<CommandSourceStack> createRoot = dispatcher.register(root);
-		createRoot.addChild(CatnipCommands.buildRedirect("u", util));
-		CatnipCommands.createOrAddToShortcut(dispatcher, "c", createRoot);
+		LiteralCommandNode<FabricClientCommandSource> createRoot = dispatcher.register(root);
+		dispatcher.register(ClientCommandManager.literal("u").redirect(util));
+		dispatcher.register(ClientCommandManager.literal("c").redirect(createRoot));
 	}
 
-	private static LiteralCommandNode<CommandSourceStack> buildClientUtilityCommands() {
-		return Commands.literal("util")
+	private static LiteralCommandNode<FabricClientCommandSource> buildClientUtilityCommands() {
+		return ClientCommandManager.literal("util")
 			.then(ClearBufferCacheCommand.register())
 			.then(CameraDistanceCommand.register())
 			.then(CameraAngleCommand.register())

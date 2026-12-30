@@ -6,22 +6,21 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.simibubi.create.content.kinetics.KineticDebugger;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public class ToggleDebugCommand {
-	public static ArgumentBuilder<CommandSourceStack, ?> register() {
-		return Commands.literal("rainbowDebug")
-			.requires(cs -> cs.hasPermission(0))
-			.then(Commands.argument("status", BoolArgumentType.bool())
+	public static ArgumentBuilder<FabricClientCommandSource, ?> register() {
+		return ClientCommandManager.literal("rainbowDebug")
+			.then(ClientCommandManager.argument("status", BoolArgumentType.bool())
 				.executes(ctx -> {
 					KineticDebugger.rainbowDebug = BoolArgumentType.getBool(ctx, "status");
 					Component text = boolToText(KineticDebugger.rainbowDebug)
 						.append(Component.literal(" Rainbow Debug Utility").withStyle(ChatFormatting.WHITE));
 
-					ctx.getSource().sendSuccess(() -> text, false);
+					ctx.getSource().sendFeedback(text);
 					return Command.SINGLE_SUCCESS;
 				})
 			)
@@ -29,7 +28,7 @@ public class ToggleDebugCommand {
 				Component text = Component.literal("Rainbow Debug Utility is currently: ")
 					.append(boolToText(KineticDebugger.rainbowDebug));
 
-				ctx.getSource().sendSuccess(() -> text, false);
+				ctx.getSource().sendFeedback(text);
 				return Command.SINGLE_SUCCESS;
 			});
 	}

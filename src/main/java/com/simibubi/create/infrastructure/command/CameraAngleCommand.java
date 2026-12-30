@@ -8,20 +8,19 @@ import com.simibubi.create.foundation.utility.CameraAngleAnimationService;
 import com.simibubi.create.foundation.utility.CameraAngleAnimationService.Mode;
 
 import net.createmod.catnip.lang.Lang;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 public class CameraAngleCommand {
-	public static ArgumentBuilder<CommandSourceStack, ?> register() {
-		LiteralArgumentBuilder<CommandSourceStack> modeBranch = Commands.literal("mode");
+	public static ArgumentBuilder<FabricClientCommandSource, ?> register() {
+		LiteralArgumentBuilder<FabricClientCommandSource> modeBranch = ClientCommandManager.literal("mode");
 		for (Mode mode : Mode.values()) {
-			modeBranch.then(Commands.literal(Lang.asId(mode.name()))
+			modeBranch.then(ClientCommandManager.literal(Lang.asId(mode.name()))
 				.executes(ctx -> {
 					CameraAngleAnimationService.setAnimationMode(mode);
 					return Command.SINGLE_SUCCESS;
 				})
-				.then(Commands.argument("speed", FloatArgumentType.floatArg(0))
+				.then(ClientCommandManager.argument("speed", FloatArgumentType.floatArg(0))
 					.executes(ctx -> {
 						float speed = FloatArgumentType.getFloat(ctx, "speed");
 
@@ -33,28 +32,25 @@ public class CameraAngleCommand {
 				));
 		}
 
-		return Commands.literal("angle")
-			.requires(cs -> cs.hasPermission(2))
-			.then(Commands.argument("players", EntityArgument.players())
-				.then(Commands.literal("yaw")
-					.then(Commands.argument("degrees", FloatArgumentType.floatArg())
-						.executes(ctx -> {
-							float angleTarget = FloatArgumentType.getFloat(ctx, "degrees");
-							CameraAngleAnimationService.setYawTarget(angleTarget);
+		return ClientCommandManager.literal("angle")
+			.then(ClientCommandManager.literal("yaw")
+				.then(ClientCommandManager.argument("degrees", FloatArgumentType.floatArg())
+					.executes(ctx -> {
+						float angleTarget = FloatArgumentType.getFloat(ctx, "degrees");
+						CameraAngleAnimationService.setYawTarget(angleTarget);
 
-							return Command.SINGLE_SUCCESS;
-						})
-					)
-				).then(Commands.literal("pitch")
-					.then(Commands.argument("degrees", FloatArgumentType.floatArg())
-						.executes(ctx -> {
-							float angleTarget = FloatArgumentType.getFloat(ctx, "degrees");
-							CameraAngleAnimationService.setPitchTarget(angleTarget);
+						return Command.SINGLE_SUCCESS;
+					})
+				)
+			).then(ClientCommandManager.literal("pitch")
+				.then(ClientCommandManager.argument("degrees", FloatArgumentType.floatArg())
+					.executes(ctx -> {
+						float angleTarget = FloatArgumentType.getFloat(ctx, "degrees");
+						CameraAngleAnimationService.setPitchTarget(angleTarget);
 
-							return Command.SINGLE_SUCCESS;
-						})
-					)
-				).then(modeBranch)
-			);
+						return Command.SINGLE_SUCCESS;
+					})
+				)
+			).then(modeBranch);
 	}
 }

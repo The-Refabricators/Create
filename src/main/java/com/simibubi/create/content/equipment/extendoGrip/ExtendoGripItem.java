@@ -11,6 +11,10 @@ import com.simibubi.create.foundation.advancement.AllAdvancements;
 import com.simibubi.create.content.equipment.armor.BacktankUtil;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
+import net.createmod.catnip.animation.AnimationTickHolder;
+import net.createmod.catnip.platform.CatnipServices;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
@@ -22,16 +26,28 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
 import io.github.fabricators_of_create.porting_lib.entity.events.living.LivingHurtEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.living.LivingKnockBackEvent;
+import io.github.fabricators_of_create.porting_lib.entity.events.player.AttackEntityEvent;
+import io.github.fabricators_of_create.porting_lib.entity.events.player.PlayerInteractEvent;
 
 import java.util.function.Supplier;
 
@@ -118,6 +134,79 @@ public class ExtendoGripItem extends Item {
 
 	public static void consumeDurabilityOnPlace(BlockPlaceContext blockPlaceContext, BlockPos blockPos, BlockState blockState) {
 		findAndDamageExtendoGrip(blockPlaceContext.getPlayer());
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static void dontMissEntitiesWhenYouHaveHighReachDistance(Minecraft mc) {
+		LocalPlayer player = mc.player;
+		if (mc.level == null || player == null)
+			return;
+		if (!isHoldingExtendoGrip(player))
+			return;
+		if (mc.hitResult instanceof BlockHitResult && mc.hitResult.getType() != Type.MISS)
+			return;
+
+		double d0 = player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
+		if (!player.isCreative())
+			d0 -= 0.5f;
+		Vec3 eyePosition = player.getEyePosition(AnimationTickHolder.getPartialTicks());
+		Vec3 viewVector = player.getViewVector(1.0F);
+		Vec3 target = eyePosition.add(viewVector.x * d0, viewVector.y * d0, viewVector.z * d0);
+		AABB searchBox = player.getBoundingBox()
+			.expandTowards(viewVector.scale(d0))
+			.inflate(1.0D, 1.0D, 1.0D);
+		EntityHitResult hitResult = ProjectileUtil.getEntityHitResult(player, eyePosition, target, searchBox,
+			entity -> !entity.isSpectator() && entity.isPickable(), d0 * d0);
+		if (hitResult != null) {
+			Entity entity = hitResult.getEntity();
+			Vec3 location = hitResult.getLocation();
+			double distanceSqr = eyePosition.distanceToSqr(location);
+			if (distanceSqr < d0 * d0 || mc.hitResult == null || mc.hitResult.getType() == Type.MISS) {
+				mc.hitResult = hitResult;
+				if (entity instanceof LivingEntity || entity instanceof ItemFrame)
+					mc.crosshairPickEntity = entity;
+			}
+		}
+	}
+
+	private static boolean isUncaughtClientInteraction(Entity entity, Entity target) {
+		if (entity.distanceToSqr(target) < 36)
+			return false;
+		if (!entity.level().isClientSide)
+			return false;
+		return entity instanceof Player;
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static void notifyServerOfLongRangeAttacks(AttackEntityEvent event) {
+		Entity entity = event.getEntity();
+		Entity target = event.getTarget();
+		if (!isUncaughtClientInteraction(entity, target))
+			return;
+		Player player = (Player) entity;
+		if (isHoldingExtendoGrip(player))
+			CatnipServices.NETWORK.sendToServer(new ExtendoGripInteractionPacket(target));
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static void notifyServerOfLongRangeInteractions(PlayerInteractEvent.EntityInteract event) {
+		Entity entity = event.getEntity();
+		Entity target = event.getTarget();
+		if (!isUncaughtClientInteraction(entity, target))
+			return;
+		Player player = (Player) entity;
+		if (isHoldingExtendoGrip(player))
+			CatnipServices.NETWORK.sendToServer(new ExtendoGripInteractionPacket(target, event.getHand()));
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static void notifyServerOfLongRangeSpecificInteractions(PlayerInteractEvent.EntityInteractSpecific event) {
+		Player player = event.getEntity();
+		Entity target = event.getTarget();
+		if (!isUncaughtClientInteraction(player, target))
+			return;
+		if (isHoldingExtendoGrip(player))
+			CatnipServices.NETWORK.sendToServer(new ExtendoGripInteractionPacket(target, event.getHand(), event.getLocalPos()));
 	}
 
 	private static void findAndDamageExtendoGrip(Player player) {

@@ -30,6 +30,7 @@ import com.simibubi.create.content.equipment.armor.NetheriteBacktankFirstPersonR
 import com.simibubi.create.content.equipment.armor.NetheriteDivingHandler;
 import com.simibubi.create.content.equipment.blueprint.BlueprintOverlayRenderer;
 import com.simibubi.create.content.equipment.clipboard.ClipboardValueSettingsHandler;
+import com.simibubi.create.content.equipment.extendoGrip.ExtendoGripItem;
 import com.simibubi.create.content.equipment.extendoGrip.ExtendoGripRenderHandler;
 import com.simibubi.create.content.equipment.hats.CreateHatArmorLayer;
 import com.simibubi.create.content.equipment.potatoCannon.PotatoCannonItemRenderer;
@@ -77,6 +78,7 @@ import com.simibubi.create.foundation.sound.SoundScapes;
 import com.simibubi.create.foundation.utility.CameraAngleAnimationService;
 import com.simibubi.create.foundation.utility.ServerSpeedProvider;
 import com.simibubi.create.foundation.utility.TickBasedCache;
+import com.simibubi.create.infrastructure.command.AllCommands;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.simibubi.create.infrastructure.fabric.RenderItemDecorationsCallback;
 import com.simibubi.create.infrastructure.gui.OpenCreateMenuButton;
@@ -118,6 +120,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -139,6 +142,7 @@ import io.github.fabricators_of_create.porting_lib.client_events.event.client.Re
 import io.github.fabricators_of_create.porting_lib.client_events.event.client.RenderHandEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.EntityMountEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.player.AttackEntityEvent;
+import io.github.fabricators_of_create.porting_lib.entity.events.player.PlayerInteractEvent;
 import io.github.fabricators_of_create.porting_lib.entity.events.tick.PlayerTickEvent;
 import io.github.fabricators_of_create.porting_lib.event.client.DrawSelectionEvents;
 import io.github.fabricators_of_create.porting_lib.event.client.FogEvents;
@@ -319,7 +323,8 @@ public class ClientEvents {
 	}
 
 	public static boolean onDismount(Entity vehicle, Entity passenger) {
-		CameraDistanceModifier.reset();
+		if (passenger == Minecraft.getInstance().player)
+			CameraDistanceModifier.reset();
 		return true;
 	}
 
@@ -410,6 +415,7 @@ public class ClientEvents {
 	public static void register() {
 		ModBusEvents.registerClientReloadListeners();
 		registerItemDecorations();
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> AllCommands.registerClient(dispatcher));
 
 		ClientTickEvents.END_CLIENT_TICK.register(ClientEvents::onTick);
 		ClientTickEvents.START_CLIENT_TICK.register(ClientEvents::onTickStart);
@@ -427,10 +433,10 @@ public class ClientEvents {
 		UseBlockCallback.EVENT.register(ChainConveyorConnectionHandler::onItemUsedOnBlock);
 		EntityMountEvent.EVENT.register(event -> {
 			if (event.isMounting()) {
-				if (!onMount(event.getEntityMounting(), event.getEntityBeingMounted()))
+				if (!onMount(event.getEntityBeingMounted(), event.getEntityMounting()))
 					event.setCanceled(true);
 			} else if (event.isDismounting()) {
-				if (!onDismount(event.getEntityMounting(), event.getEntityBeingMounted()))
+				if (!onDismount(event.getEntityBeingMounted(), event.getEntityMounting()))
 					event.setCanceled(true);
 			}
 		});
@@ -459,6 +465,9 @@ public class ClientEvents {
 		});
 		RenderPlayerEvents.PRE.register(CardboardArmorHandlerClient::playerRendersAsBoxWhenSneaking);
 		AttackEntityEvent.EVENT.register(PackageClientInteractionHandler::onPlayerPunchPackage);
+		AttackEntityEvent.EVENT.register(ExtendoGripItem::notifyServerOfLongRangeAttacks);
+		PlayerInteractEvent.EntityInteract.EVENT.register(ExtendoGripItem::notifyServerOfLongRangeInteractions);
+		PlayerInteractEvent.EntityInteractSpecific.EVENT.register(ExtendoGripItem::notifyServerOfLongRangeSpecificInteractions);
 		WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(ChainConveyorInteractionHandler::hideVanillaBlockSelection);
 
 		ResourceLocation latePhase = Create.asResource("late");

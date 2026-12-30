@@ -59,6 +59,8 @@ val ccaVersion = "6.1.2"
 // https://modrinth.com/mod/journeymap
 val jmVersion = "1.21.1-6.0.0-beta.39+fabric"
 // check the jm jar, it's JiJ
+// https://modrinth.com/mod/xaeros-world-map
+val xaeroWorldMapVersion = "fabric-1.21.1-1.47.0"
 
 // dev stuff
 val ccRuntime = false
@@ -176,6 +178,7 @@ dependencies {
     modCompileOnly("dev.ftb.mods:ftb-library-fabric:2001.2.4")
 
     modCompileOnly("maven.modrinth:journeymap:$jmVersion")
+    modCompileOnly("maven.modrinth:xaeros-world-map:$xaeroWorldMapVersion")
 
     // EMI
     modCompileOnly("dev.emi:emi-fabric:$emiVersion:api") { isTransitive = false }

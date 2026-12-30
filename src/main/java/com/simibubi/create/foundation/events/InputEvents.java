@@ -5,6 +5,7 @@ import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.contraptions.ContraptionHandlerClient;
 import com.simibubi.create.content.contraptions.elevator.ElevatorControlsHandler;
 import com.simibubi.create.content.contraptions.wrench.RadialWrenchHandler;
+import com.simibubi.create.content.equipment.extendoGrip.ExtendoGripItem;
 import com.simibubi.create.content.equipment.toolbox.ToolboxHandlerClient;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionHandler;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorInteractionHandler;
@@ -77,6 +78,8 @@ public class InputEvents {
 		if (mc.screen != null)
 			return InteractionResult.PASS;
 
+		ExtendoGripItem.dontMissEntitiesWhenYouHaveHighReachDistance(mc);
+		hit = mc.hitResult;
 		InteractionResult contraptionUse = ContraptionHandlerClient.rightClickingOnContraptionsGetsHandledLocally(mc, hit, hand);
 		if (contraptionUse != InteractionResult.PASS)
 			return InteractionResult.SUCCESS;
@@ -118,6 +121,8 @@ public class InputEvents {
 		if (mc.screen != null)
 			return InteractionResult.PASS;
 
+		ExtendoGripItem.dontMissEntitiesWhenYouHaveHighReachDistance(mc);
+		hit = mc.hitResult;
 		if (CurvedTrackInteraction.onClickInput(false, true)) {
 			return InteractionResult.SUCCESS;
 		}
@@ -131,6 +136,8 @@ public static boolean onPick(Minecraft mc, HitResult hit) {
 	if (mc.screen != null)
 		return false;
 
+	ExtendoGripItem.dontMissEntitiesWhenYouHaveHighReachDistance(mc);
+	hit = mc.hitResult;
 	return ToolboxHandlerClient.onPickItem();
 }
 

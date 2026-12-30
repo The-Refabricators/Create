@@ -5,19 +5,19 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.simibubi.create.content.trains.CameraDistanceModifier;
 
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 public class CameraDistanceCommand {
-	public static ArgumentBuilder<CommandSourceStack, ?> register() {
-		return Commands.literal("camera")
-			.then(Commands.literal("reset")
+	public static ArgumentBuilder<FabricClientCommandSource, ?> register() {
+		return ClientCommandManager.literal("camera")
+			.then(ClientCommandManager.literal("reset")
 				.executes(ctx -> {
 					CameraDistanceModifier.zoomOut(1);
 
 					return Command.SINGLE_SUCCESS;
 				})
-			).then(Commands.argument("multiplier", FloatArgumentType.floatArg(1))
+			).then(ClientCommandManager.argument("multiplier", FloatArgumentType.floatArg(1))
 				.executes(ctx -> {
 					float multiplier = FloatArgumentType.getFloat(ctx, "multiplier");
 					CameraDistanceModifier.zoomOut(multiplier);
