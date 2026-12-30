@@ -299,7 +299,7 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
 		if (riding instanceof AbstractMinecart minecart)
 			controller = minecart.create$getController();
 
-		if (controller != null) {
+		if (controller != null && controller.isPresent()) {
 			if (!level().isClientSide())
 				controller.setStalledExternally(isStalled);
 		} else {

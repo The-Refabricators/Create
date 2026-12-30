@@ -99,10 +99,10 @@ public class CapabilityMinecartController {
 	}
 
 	public static void entityTick(Entity entity) {
-		if (!(entity instanceof AbstractMinecart))
+		if (!(entity instanceof AbstractMinecart cart))
 			return;
-		MinecartController data = entity.getAttached(AllAttachmentTypes.MINECART_CONTROLLER);
-		if (data != MinecartController.EMPTY)
+		MinecartController data = cart.create$getController();
+		if (data != null && data != MinecartController.EMPTY)
 			data.tick();
 	}
 

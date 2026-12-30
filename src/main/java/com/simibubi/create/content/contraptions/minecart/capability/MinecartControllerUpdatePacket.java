@@ -3,7 +3,6 @@ package com.simibubi.create.content.contraptions.minecart.capability;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.AllAttachmentTypes;
 import com.simibubi.create.AllPackets;
 
 import io.netty.buffer.ByteBuf;
@@ -15,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -34,16 +34,13 @@ public record MinecartControllerUpdatePacket(int entityId, @Nullable CompoundTag
 	@Environment(EnvType.CLIENT)
 	public void handle(LocalPlayer player) {
 		Entity entityByID = player.clientLevel.getEntity(entityId);
-		if (entityByID == null)
+		if (!(entityByID instanceof AbstractMinecart cart))
 			return;
-		if (entityByID.hasAttached(AllAttachmentTypes.MINECART_CONTROLLER)) {
-			if (nbt == null) {
-				entityByID.removeAttached(AllAttachmentTypes.MINECART_CONTROLLER);
-			} else {
-				MinecartController controller = entityByID.getAttached(AllAttachmentTypes.MINECART_CONTROLLER);
-				controller.deserializeNBT(player.registryAccess(), nbt);
-			}
-		}
+		MinecartController controller = cart.create$getController();
+		if (controller == null || controller == MinecartController.EMPTY)
+			return;
+		if (nbt != null)
+			controller.deserializeNBT(player.registryAccess(), nbt);
 	}
 
 	@Override

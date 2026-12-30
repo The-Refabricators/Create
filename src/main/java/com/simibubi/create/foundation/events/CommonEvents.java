@@ -238,6 +238,7 @@ public class CommonEvents {
 		EntityEvent.EnteringSection.EVENT.register(event ->
 			onEntityEnterSection(event.getEntity(), event.getPackedOldPos(), event.getPackedNewPos()));
 		EntityTickEvent.Pre.EVENT.register(event -> {
+			CapabilityMinecartController.entityTick(event.getEntity());
 			if (event.getEntity() instanceof LivingEntity living)
 				onUpdateLivingEntity(living);
 		});

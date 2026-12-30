@@ -56,7 +56,7 @@ public class MinecartSim2020 {
 				&& Mth.equal(furnace.zPush, 0);
 
 		MinecartController controller = c.create$getController();
-		if (controller != null)
+		if (controller != null && controller.isPresent())
 			return !controller.isStalled();
 		return true;
 	}
