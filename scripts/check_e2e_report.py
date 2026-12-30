@@ -3,6 +3,8 @@
 import sys
 import xml.etree.ElementTree as ET
 
+EXPECTED_TESTS = 70
+
 
 def main():
     if len(sys.argv) < 3:
@@ -23,7 +25,7 @@ def main():
         "Create 6.0.10.0 initializing!",
         "Started game test server",
         "GAME TESTS COMPLETE",
-        "All 67 required tests passed :)",
+        f"All {EXPECTED_TESTS} required tests passed :)",
     ]
     for marker in required:
         if marker not in log:
@@ -51,8 +53,8 @@ def main():
 
     cases = root.findall(".//testcase")
     failures = root.findall(".//failure") + root.findall(".//error")
-    if len(cases) != 67:
-        errors.append(f"expected 67 GameTests, got {len(cases)}")
+    if len(cases) != EXPECTED_TESTS:
+        errors.append(f"expected {EXPECTED_TESTS} GameTests, got {len(cases)}")
     if failures:
         names = ", ".join(case.attrib.get("name", "?") for case in cases if case.find("failure") is not None or case.find("error") is not None)
         errors.append(f"{len(failures)} failing GameTest(s): {names}")
@@ -63,7 +65,7 @@ def main():
         return 1
 
     print("Production E2E check passed:")
-    print(f"  jar tests: {len(cases)}/67 GameTests on a clean Fabric dedicated server")
+    print(f"  jar tests: {len(cases)}/{EXPECTED_TESTS} GameTests on a clean Fabric dedicated server")
     print(f"  log: {log_path}")
     print(f"  report: {report_path}")
     return 0
