@@ -103,17 +103,17 @@ public class ItemHelper {
 		float f = 0.0F;
 		int totalSlots = 0;
 
-		try (Transaction t = TransferUtil.openTransaction()) {
-			for (StorageView<ItemVariant> view : inv) {
-				long slotLimit = view.getCapacity();
-				if (slotLimit == 0) {
-					continue;
-				}
-				totalSlots++;
-				if (!view.isResourceBlank()) {
-					f += (float) view.getAmount() / (float) Math.min(slotLimit, view.getResource().toStack().getMaxStackSize());
-					++i;
-				}
+		// Reading storage views does not need a transaction. Opening one here used to crash
+		// when called from a transaction close callback, e.g. during comparator updates.
+		for (StorageView<ItemVariant> view : inv) {
+			long slotLimit = view.getCapacity();
+			if (slotLimit == 0) {
+				continue;
+			}
+			totalSlots++;
+			if (!view.isResourceBlank()) {
+				f += (float) view.getAmount() / (float) Math.min(slotLimit, view.getResource().toStack().getMaxStackSize());
+				++i;
 			}
 		}
 

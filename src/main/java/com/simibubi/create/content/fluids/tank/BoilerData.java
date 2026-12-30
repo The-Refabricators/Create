@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -463,6 +464,18 @@ int boilerLevel = Math.min(activeHeat, Math.min(maxHeatForWater, maxHeatForSize)
 
 	public class BoilerFluidHandler extends SmartFluidTank {
 
+		private final SnapshotParticipant<Long> supplySnapshot = new SnapshotParticipant<>() {
+			@Override
+			protected Long createSnapshot() {
+				return gatheredSupply;
+			}
+
+			@Override
+			protected void readSnapshot(Long snapshot) {
+				gatheredSupply = snapshot;
+			}
+		};
+
 		public BoilerFluidHandler() {
 			super(10 * FluidConstants.BUCKET, (f) -> {});
 			setFluid(FluidStack.EMPTY);
@@ -476,6 +489,7 @@ int boilerLevel = Math.min(activeHeat, Math.min(maxHeatForWater, maxHeatForSize)
 		public long insert(FluidVariant insertedVariant, long maxAmount, TransactionContext transaction) {
 			if (!isFluidValid(insertedVariant))
 				return 0;
+			supplySnapshot.updateSnapshots(transaction);
 			gatheredSupply += maxAmount;
 			return maxAmount;
 		}

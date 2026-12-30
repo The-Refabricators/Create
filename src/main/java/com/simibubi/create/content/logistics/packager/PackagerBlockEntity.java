@@ -346,7 +346,9 @@ public class PackagerBlockEntity extends SmartBlockEntity implements SidedStorag
 			return;
 
 		updateSignAddress();
-		attemptToSend(null);
+		// fabric: a neighbor update can run during a transaction close callback, where opening a transaction is illegal
+		if (!Transaction.isOpen())
+			attemptToSend(null);
 
 		// dont send multiple packages when a button signal length is received
 		if (buttonCooldown <= 0) { // still on button cooldown, don't prolong it

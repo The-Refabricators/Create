@@ -639,12 +639,15 @@ public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 
 	private boolean acceptFluidOutputsIntoBasin(List<FluidStack> outputFluids, TransactionContext ctx,
 												Storage<FluidVariant> targetTank) {
-		for (FluidStack fluidStack : outputFluids) {
-			long fill = targetTank instanceof SmartFluidTankBehaviour.InternalFluidHandler
-				? ((SmartFluidTankBehaviour.InternalFluidHandler) targetTank).forceFill(fluidStack.copy(), ctx)
-				: targetTank.insert(fluidStack.getVariant(), fluidStack.getAmount(), ctx);
-			if (fill != fluidStack.getAmount())
-				return false;
+		try (Transaction t = ctx.openNested()) {
+			for (FluidStack fluidStack : outputFluids) {
+				long fill = targetTank instanceof SmartFluidTankBehaviour.InternalFluidHandler
+					? ((SmartFluidTankBehaviour.InternalFluidHandler) targetTank).forceFill(fluidStack.copy(), t)
+					: targetTank.insert(fluidStack.getVariant(), fluidStack.getAmount(), t);
+				if (fill != fluidStack.getAmount())
+					return false;
+			}
+			t.commit();
 		}
 		return true;
 	}
@@ -653,10 +656,8 @@ public class BasinBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 		try (Transaction t = ctx.openNested()) {
 			for (ItemStack itemStack : outputItems) {
 				long inserted = targetInv.insert(ItemVariant.of(itemStack), itemStack.getCount(), t);
-				if (inserted != itemStack.getCount()) {
-					t.commit();
+				if (inserted != itemStack.getCount())
 					return false;
-				}
 			}
 			t.commit();
 		}
