@@ -33,6 +33,8 @@ public class HosePulleyFluidHandler implements SingleSlotStorage<FluidVariant> {
 	@Override
 	public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
 		StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+		if (resource.isBlank() || maxAmount <= 0)
+			return 0;
 		if (!internalTank.isEmpty() && !internalTank.getFluid().getVariant().equals(resource))
 			return 0;
 		if (resource.isBlank() || !FluidHelper.hasBlockState(resource.getFluid()))
@@ -62,6 +64,8 @@ public class HosePulleyFluidHandler implements SingleSlotStorage<FluidVariant> {
 
 	@Override
 	public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+		if (maxAmount <= 0)
+			return 0;
 		if (resource != null && !internalTank.isEmpty() && !internalTank.getFluid().getVariant().equals(resource))
 			return 0;
 		if (internalTank.getFluidAmount() >= FluidConstants.BUCKET)

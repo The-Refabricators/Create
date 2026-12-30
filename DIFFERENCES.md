@@ -94,6 +94,6 @@ case.
   while legacy structure/schematic NBT used by the port's templates is read through compatibility
   parsing.
 - The production jar is covered by a clean dedicated-server E2E run (`scripts/run_e2e.sh`) executing
-  all 72 Create GameTests, and the production client jar has been smoke-tested headlessly through
+  all 78 Create GameTests, and the production client jar has been smoke-tested headlessly through
   startup, Ponder scene/tag registration, resource reload and shader loading. Full manual gameplay
   parity testing across every optional mod combination is outside automated CI.

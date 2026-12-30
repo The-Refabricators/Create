@@ -58,7 +58,7 @@ public class CombinedTankWrapper extends CombinedStorage<FluidVariant, Storage<F
 
 	@Override
 	public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-		if (resource.isBlank())
+		if (resource.isBlank() || maxAmount <= 0)
 			return 0;
 
 		int filled = 0;

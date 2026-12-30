@@ -23,7 +23,7 @@ public class BasinInventory extends SmartInventory {
 	@Override
 	public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
 		StoragePreconditions.notBlankNotNegative(resource, maxAmount);
-		if (!insertionAllowed)
+		if (!insertionAllowed || maxAmount <= 0)
 			return 0;
 
 		if (packagerMode) // Unique stack insertion only matters for belt setups

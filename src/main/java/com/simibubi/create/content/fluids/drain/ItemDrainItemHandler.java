@@ -24,6 +24,8 @@ public class ItemDrainItemHandler extends SnapshotParticipant<Unit> implements S
 
 	@Override
 	public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+		if (resource.isBlank() || maxAmount <= 0)
+			return 0;
 		if (!blockEntity.getHeldItemStack().isEmpty())
 			return 0;
 
@@ -41,6 +43,8 @@ public class ItemDrainItemHandler extends SnapshotParticipant<Unit> implements S
 
 	@Override
 	public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+		if (resource.isBlank() || maxAmount <= 0)
+			return 0;
 		TransportedItemStack held = blockEntity.heldItem;
 		if (held == null)
 			return 0;

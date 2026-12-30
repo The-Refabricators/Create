@@ -247,7 +247,7 @@ public class OpenEndedPipe extends FlowSource {
 				return 0;
 			if (!world.isLoaded(outputPos))
 				return 0;
-			if (resource.isBlank())
+			if (resource.isBlank() || maxAmount <= 0)
 				return 0;
 			FluidStack stack = new FluidStack(resource, 81);
 			updateSnapshots(transaction);

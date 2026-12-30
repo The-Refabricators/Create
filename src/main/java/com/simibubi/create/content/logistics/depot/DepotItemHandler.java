@@ -26,6 +26,8 @@ public class DepotItemHandler extends SnapshotParticipant<Unit> implements Stora
 
 	@Override
 	public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+		if (resource.isBlank() || maxAmount <= 0)
+			return 0;
 		if (!behaviour.getHeldItemStack().isEmpty() && !behaviour.canMergeItems())
 			return 0;
 		if (!behaviour.isOutputEmpty() && !behaviour.canMergeItems())

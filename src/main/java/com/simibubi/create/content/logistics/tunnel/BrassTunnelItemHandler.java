@@ -20,6 +20,8 @@ public class BrassTunnelItemHandler implements SingleSlotStorage<ItemVariant> {
 
 	@Override
 	public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+		if (resource.isBlank() || maxAmount <= 0)
+			return 0;
 		if (!blockEntity.hasDistributionBehaviour()) {
 			Storage<ItemVariant> beltCapability = blockEntity.getBeltCapability();
 			if (beltCapability == null)
@@ -37,6 +39,8 @@ public class BrassTunnelItemHandler implements SingleSlotStorage<ItemVariant> {
 
 	@Override
 	public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+		if (resource.isBlank() || maxAmount <= 0)
+			return 0;
 		Storage<ItemVariant> beltCapability = blockEntity.getBeltCapability();
 		if (beltCapability == null)
 			return 0;

@@ -487,7 +487,7 @@ int boilerLevel = Math.min(activeHeat, Math.min(maxHeatForWater, maxHeatForSize)
 
 		@Override
 		public long insert(FluidVariant insertedVariant, long maxAmount, TransactionContext transaction) {
-			if (!isFluidValid(insertedVariant))
+			if (insertedVariant.isBlank() || maxAmount <= 0 || !isFluidValid(insertedVariant))
 				return 0;
 			supplySnapshot.updateSnapshots(transaction);
 			gatheredSupply += maxAmount;

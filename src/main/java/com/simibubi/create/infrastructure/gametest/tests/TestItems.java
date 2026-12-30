@@ -10,6 +10,7 @@ import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.logistics.depot.DepotBlockEntity;
+import com.simibubi.create.content.logistics.tunnel.BrassTunnelBlockEntity;
 import com.simibubi.create.content.logistics.tunnel.BrassTunnelBlockEntity.SelectionMode;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
@@ -42,6 +43,7 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 
@@ -193,6 +195,29 @@ public class TestItems {
 				new BlockPos(7, 3, 3)
 		);
 		brassTunnelModeTest(helper, SelectionMode.ROUND_ROBIN, outputs);
+	}
+
+	@GameTest(template = "brass_tunnel_split", timeoutTicks = CreateGameTestHelper.TEN_SECONDS)
+	public static void brassTunnelZeroInsertPreservesContents(CreateGameTestHelper helper) {
+		BlockPos tunnelPos = new BlockPos(3, 3, 2);
+		BrassTunnelBlockEntity tunnel = helper.getBlockEntity(AllBlockEntityTypes.BRASS_TUNNEL.get(), tunnelPos);
+		tunnel.setStackToDistribute(new ItemStack(Items.GOLD_INGOT, 4), null, null);
+		Storage<ItemVariant> storage = helper.itemStorageAt(tunnelPos);
+
+		try (Transaction t = TransferUtil.openTransaction()) {
+			if (storage.insert(ItemVariant.of(Items.DIAMOND), 0, t) != 0) {
+				helper.fail("Brass tunnel accepted a zero-amount insert");
+				return;
+			}
+			t.commit();
+		}
+
+		ItemStack remaining = tunnel.getStackToDistribute();
+		if (!remaining.is(Items.GOLD_INGOT) || remaining.getCount() != 4) {
+			helper.fail("Brass tunnel lost its contents on a zero-amount insert");
+			return;
+		}
+		helper.succeed();
 	}
 
 	@GameTest(template = "brass_tunnel_split")

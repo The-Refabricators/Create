@@ -23,6 +23,8 @@ public class ChuteItemHandler extends SingleVariantStorage<ItemVariant> {
 
 	@Override
 	public long insert(ItemVariant insertedVariant, long maxAmount, TransactionContext transaction) {
+		if (insertedVariant.isBlank() || maxAmount <= 0)
+			return 0;
 		if (!blockEntity.canAcceptItem(insertedVariant.toStack()))
 			return 0;
 		return super.insert(insertedVariant, maxAmount, transaction);
