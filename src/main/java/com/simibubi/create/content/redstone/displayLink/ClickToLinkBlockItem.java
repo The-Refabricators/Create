@@ -47,14 +47,11 @@ public abstract class ClickToLinkBlockItem extends BlockItem {
 		super(pBlock, pProperties);
 	}
 
-	public static InteractionResult linkableItemAlwaysPlacesWhenUsed(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+	public static boolean shouldBypassBlockUse(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
 		ItemStack usedItem = player.getItemInHand(hand);
 		if (!(usedItem.getItem() instanceof ClickToLinkBlockItem blockItem))
-			return InteractionResult.PASS;
-		if (level.getBlockState(hit.getBlockPos()).is(blockItem.getBlock()))
-			return InteractionResult.PASS;
-
-		return InteractionResult.FAIL;
+			return false;
+		return !level.getBlockState(hit.getBlockPos()).is(blockItem.getBlock());
 	}
 
 	@Override

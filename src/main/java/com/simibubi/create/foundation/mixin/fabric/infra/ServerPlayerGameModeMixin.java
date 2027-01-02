@@ -4,6 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.simibubi.create.content.redstone.displayLink.ClickToLinkBlockItem;
 import com.simibubi.create.infrastructure.fabric.block.SecondaryUseBypassingBlock;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -24,10 +25,12 @@ public class ServerPlayerGameModeMixin {
 		)
 	)
 	private boolean maybeBypassSecondaryUse(boolean original, ServerPlayer player, Level level, ItemStack stack, InteractionHand hand, BlockHitResult hit) {
+		if (ClickToLinkBlockItem.shouldBypassBlockUse(player, level, hand, hit))
+			return true;
 		if (!original)
 			return false;
 
-		BlockState state = player.level().getBlockState(hit.getBlockPos());
+		BlockState state = level.getBlockState(hit.getBlockPos());
 		if (state.getBlock() instanceof SecondaryUseBypassingBlock block && block.shouldBypassSecondaryUse(player, hand, state)) {
 			return false;
 		}
