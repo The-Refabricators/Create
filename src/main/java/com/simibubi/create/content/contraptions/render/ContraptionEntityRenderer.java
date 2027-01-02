@@ -2,6 +2,7 @@ package com.simibubi.create.content.contraptions.render;
 
 import org.apache.commons.lang3.tuple.Pair;
 
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
@@ -10,31 +11,26 @@ import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.contraptions.render.ClientContraption.RenderedBlocks;
 import com.simibubi.create.foundation.render.BlockEntityRenderHelper;
-import com.simibubi.create.foundation.render.fabric.LayerFilteringBakedModel;
+import com.simibubi.create.foundation.utility.worldWrappers.WrappedBlockAndTintGetter;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
 
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import net.createmod.catnip.animation.AnimationTickHolder;
-import net.createmod.catnip.render.ShadedBlockSbbBuilder;
+import net.createmod.catnip.client.render.model.BakedModelBufferer;
+import net.createmod.catnip.client.render.model.ShadeSeparatedResultConsumer;
 import net.createmod.catnip.render.SuperByteBuffer;
+import net.createmod.catnip.render.SuperByteBufferBuilder;
 import net.createmod.catnip.render.SuperByteBufferCache;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
@@ -51,41 +47,22 @@ public class ContraptionEntityRenderer<C extends AbstractContraptionEntity> exte
 	}
 
 	private static SuperByteBuffer buildStructureBuffer(Contraption contraption, VirtualRenderWorld renderWorld, RenderType layer) {
-		BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-		ModelBlockRenderer renderer = dispatcher.getModelRenderer();
 		ThreadLocalObjects objects = THREAD_LOCAL_OBJECTS.get();
+		SbbBuilder sbbBuilder = objects.sbbBuilder;
+		sbbBuilder.prepare(layer);
 
-		PoseStack poseStack = objects.poseStack;
-		RandomSource random = objects.random;
 		var clientContraption = contraption.getOrCreateClientContraptionLazy();
 		RenderedBlocks blocks = clientContraption.getRenderedBlocks();
-
-		ShadedBlockSbbBuilder sbbBuilder = objects.sbbBuilder;
-		sbbBuilder.begin();
-
-		ModelBlockRenderer.enableCaching();
-		for (BlockPos pos : blocks.positions()) {
-			BlockState state = blocks.lookup().apply(pos);
-			if (state.getRenderShape() == RenderShape.MODEL) {
-				BakedModel model = dispatcher.getBlockModel(state);
-				long randomSeed = state.getSeed(pos);
-				random.setSeed(randomSeed);
-				if (model.isVanillaAdapter()) {
-					if (ItemBlockRenderTypes.getChunkRenderType(state) != layer) {
-						continue;
-					}
-				} else {
-					model = LayerFilteringBakedModel.wrap(model, layer);
-				}
-				poseStack.pushPose();
-				poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-				renderer.tesselateBlock(renderWorld, model, state, pos, poseStack, sbbBuilder, true, random, randomSeed, OverlayTexture.NO_OVERLAY);
-				poseStack.popPose();
+		BlockAndTintGetter modelWorld = new WrappedBlockAndTintGetter(renderWorld) {
+			@Override
+			public BlockState getBlockState(BlockPos pos) {
+				return blocks.lookup().apply(pos);
 			}
-		}
-		ModelBlockRenderer.clearCache();
+		};
 
-		return sbbBuilder.end();
+		BakedModelBufferer.bufferBlocks(blocks.positions().iterator(), modelWorld, null, false, sbbBuilder);
+
+		return sbbBuilder.build();
 	}
 
 	@Override
@@ -171,9 +148,23 @@ public class ContraptionEntityRenderer<C extends AbstractContraptionEntity> exte
 		}
 	}
 
+	private static class SbbBuilder extends SuperByteBufferBuilder implements ShadeSeparatedResultConsumer {
+		private RenderType renderType;
+
+		public void prepare(RenderType renderType) {
+			prepare();
+			this.renderType = renderType;
+		}
+
+		@Override
+		public void accept(RenderType renderType, boolean shaded, MeshData data) {
+			if (renderType != this.renderType)
+				return;
+			add(data, shaded);
+		}
+	}
+
 	private static class ThreadLocalObjects {
-		public final PoseStack poseStack = new PoseStack();
-		public final RandomSource random = RandomSource.createNewThreadLocalInstance();
-		public final ShadedBlockSbbBuilder sbbBuilder = ShadedBlockSbbBuilder.create();
+		public final SbbBuilder sbbBuilder = new SbbBuilder();
 	}
 }

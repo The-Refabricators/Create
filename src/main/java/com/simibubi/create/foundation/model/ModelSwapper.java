@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
+import com.simibubi.create.Create;
 import com.simibubi.create.foundation.block.render.CustomBlockModels;
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
 import com.simibubi.create.foundation.item.render.CustomRenderedItems;
@@ -27,6 +30,7 @@ public class ModelSwapper implements AfterBake {
 	protected CustomItemModels customItemModels = new CustomItemModels();
 	private Map<Object, NonNullFunction<BakedModel, ? extends BakedModel>> swaps = null;
 	private Map<ResourceLocation, NonNullFunction<BakedModel, ? extends BakedModel>> blockSwaps = null;
+	private final Set<ResourceLocation> loggedFailedSwaps = ConcurrentHashMap.newKeySet();
 
 	public CustomBlockModels getCustomBlockModels() {
 		return customBlockModels;
@@ -59,8 +63,19 @@ public class ModelSwapper implements AfterBake {
 				swap = blockSwaps.get(topLevelId.id());
 		}
 
-		if (swap != null)
-			model = swap.apply(model);
+		if (swap != null) {
+			try {
+				model = swap.apply(model);
+			} catch (ClassCastException e) {
+				ModelResourceLocation topLevelId = context.topLevelId();
+				ResourceLocation key = topLevelId != null
+					? topLevelId.id()
+					: (modelId instanceof ResourceLocation rl ? rl : null);
+				if (key == null || loggedFailedSwaps.add(key)) {
+					Create.LOGGER.error("Failed to apply custom baked model wrapper for {}: {}", modelId, e.getMessage());
+				}
+			}
+		}
 
 		return model;
 	}

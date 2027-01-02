@@ -6,27 +6,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.render.BlockEntityRenderHelper;
-import com.simibubi.create.foundation.render.fabric.LayerFilteringBakedModel;
 
 import net.createmod.catnip.animation.AnimationTickHolder;
+import net.createmod.catnip.client.render.model.BakedModelBufferer;
+import net.createmod.catnip.client.render.model.ShadeSeparatedResultConsumer;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
-import net.createmod.catnip.render.ShadedBlockSbbBuilder;
 import net.createmod.catnip.render.SuperByteBuffer;
+import net.createmod.catnip.render.SuperByteBufferBuilder;
 import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 
@@ -86,52 +80,29 @@ public class SchematicRenderer {
 	}
 
 	protected SuperByteBuffer drawLayer(RenderType layer) {
-		BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-		ModelBlockRenderer renderer = dispatcher.getModelRenderer();
 		ThreadLocalObjects objects = THREAD_LOCAL_OBJECTS.get();
-
 		PoseStack poseStack = objects.poseStack;
-		RandomSource random = objects.random;
-		BlockPos.MutableBlockPos mutableBlockPos = objects.mutableBlockPos;
+		SbbBuilder sbbBuilder = objects.sbbBuilder;
+		sbbBuilder.prepare(layer);
+
 		SchematicLevel renderWorld = schematic;
 		BoundingBox bounds = renderWorld.getBounds();
 
-		ShadedBlockSbbBuilder sbbBuilder = objects.sbbBuilder;
-		sbbBuilder.begin();
-
 		renderWorld.renderMode = true;
-		ModelBlockRenderer.enableCaching();
-		for (BlockPos localPos : BlockPos.betweenClosed(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ())) {
-			BlockPos pos = mutableBlockPos.setWithOffset(localPos, anchor);
-			BlockState state = renderWorld.getBlockState(pos);
-
-			if (state.getRenderShape() == RenderShape.MODEL) {
-				BakedModel model = dispatcher.getBlockModel(state);
-				long seed = state.getSeed(pos);
-				random.setSeed(seed);
-				if (model.isVanillaAdapter()) {
-					if (ItemBlockRenderTypes.getChunkRenderType(state) != layer) {
-						continue;
-					}
-				} else {
-					model = LayerFilteringBakedModel.wrap(model, layer);
-				}
-				// FIXME HIGH LOGISTICS
-//				model = shadeSeparatingWrapper.wrapModel(model);
-
-				poseStack.pushPose();
-				poseStack.translate(localPos.getX(), localPos.getY(), localPos.getZ());
-
-				renderer.tesselateBlock(renderWorld, model, state, pos, poseStack, sbbBuilder, true, random,
-						seed, OverlayTexture.NO_OVERLAY);
-
-				poseStack.popPose();
-			}
+		poseStack.pushPose();
+		poseStack.translate(-anchor.getX(), -anchor.getY(), -anchor.getZ());
+		try {
+			Iterable<BlockPos> positions = BlockPos.betweenClosed(
+				bounds.minX() + anchor.getX(), bounds.minY() + anchor.getY(), bounds.minZ() + anchor.getZ(),
+				bounds.maxX() + anchor.getX(), bounds.maxY() + anchor.getY(), bounds.maxZ() + anchor.getZ()
+			);
+			BakedModelBufferer.bufferBlocks(positions.iterator(), renderWorld, poseStack, false, sbbBuilder);
+		} finally {
+			poseStack.popPose();
+			renderWorld.renderMode = false;
 		}
-		ModelBlockRenderer.clearCache();
-		renderWorld.renderMode = false;
 
-		return sbbBuilder.end();
+		return sbbBuilder.build();
 	}
 
 	// fabric: calling chunkBufferLayers early causes issues (#612), let the map handle its size on its own
@@ -140,11 +111,25 @@ public class SchematicRenderer {
 //			.size();
 //	}
 
+	private static class SbbBuilder extends SuperByteBufferBuilder implements ShadeSeparatedResultConsumer {
+		private RenderType renderType;
+
+		public void prepare(RenderType renderType) {
+			prepare();
+			this.renderType = renderType;
+		}
+
+		@Override
+		public void accept(RenderType renderType, boolean shaded, MeshData data) {
+			if (renderType != this.renderType)
+				return;
+			add(data, shaded);
+		}
+	}
+
 	private static class ThreadLocalObjects {
 		public final PoseStack poseStack = new PoseStack();
-		public final RandomSource random = RandomSource.createNewThreadLocalInstance();
-		public final BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-		public final ShadedBlockSbbBuilder sbbBuilder = ShadedBlockSbbBuilder.create();
+		public final SbbBuilder sbbBuilder = new SbbBuilder();
 	}
 
 }
