@@ -21,6 +21,8 @@ public class CreateMixinPlugin implements IMixinConfigPlugin {
 
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+		if (mixinClassName.startsWith("com.simibubi.create.foundation.mixin.compat.ftbchunks") && !Mods.FTBCHUNKS.isLoaded())
+			return false;
 		if (mixinClassName.startsWith("com.simibubi.create.foundation.mixin.compat.xaeros") && !Mods.XAEROWORLDMAP.isLoaded())
 			return false;
 		if (mixinClassName.startsWith("com.simibubi.create.foundation.mixin.compat.journeymap") && !Mods.JOURNEYMAP.isLoaded())

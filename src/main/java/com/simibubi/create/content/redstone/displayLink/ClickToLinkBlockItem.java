@@ -42,16 +42,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-public abstract class ClickToLinkBlockItem extends BlockItem {
+import io.github.fabricators_of_create.porting_lib.item.BlockUseBypassingItem;
+
+public abstract class ClickToLinkBlockItem extends BlockItem implements BlockUseBypassingItem {
 	public ClickToLinkBlockItem(Block pBlock, Properties pProperties) {
 		super(pBlock, pProperties);
 	}
 
-	public static boolean shouldBypassBlockUse(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-		ItemStack usedItem = player.getItemInHand(hand);
-		if (!(usedItem.getItem() instanceof ClickToLinkBlockItem blockItem))
-			return false;
-		return !level.getBlockState(hit.getBlockPos()).is(blockItem.getBlock());
+	@Override
+	public boolean shouldBypass(BlockState state, BlockPos pos, Level level, Player player, InteractionHand hand) {
+		return !state.is(getBlock());
 	}
 
 	@Override
